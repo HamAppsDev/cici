@@ -12,7 +12,7 @@
 //   /cici/GITHUB_APP_PRIVATE_KEY     App settings > Private keys (the whole .pem text)
 // The client ID is public and lives in sst.config.ts.
 //
-// Nothing about the person is stored. Their GitHub sign-in is revoked as soon as the invite is done.
+// Their GitHub sign-in is revoked as soon as the invite is done.
 
 import { createHash, createSign, randomBytes } from 'node:crypto'
 import { GetParametersCommand, SSMClient } from '@aws-sdk/client-ssm'
@@ -97,7 +97,7 @@ export async function joinButton(userId: string, roles: string[]): Promise<Reply
   return {
     content:
       `Click below and sign in with **GitHub**. I'll add you to **${ORG()}**. ` +
-      `This link is just for you and works for ${LINK_MINUTES} minutes. Nothing about you is stored.`,
+      `This link is just for you and works for ${LINK_MINUTES} minutes.`,
     components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Sign in with GitHub', url: `${cfg.baseUrl}/github/start?t=${t}` }] }],
   }
 }
