@@ -53,6 +53,7 @@ export default $config({
       }),
       DISCORD_GENERAL_CHANNEL_ID: '1574132642969034782',
       DISCORD_ROLES_CHANNEL_ID: '1575709072731410554',
+      DISCORD_WELCOME_CHANNEL_ID: '1576497638440837241', // 👋・welcome (read-only for members)
       DISCORD_PUBLIC_KEY: 'eed1350d995b63a39fcbdc4b1fc1a699337558c2a8603a0b467fea737708fa7f', // Cici's Public Key (public)
       GOOGLE_OAUTH_CLIENT_ID: '985964992339-238ra3871ci4l2l8612bk02g18d9linc.apps.googleusercontent.com', // public
       VERIFY_BASE_URL: 'https://verify.hamapps.dev',
