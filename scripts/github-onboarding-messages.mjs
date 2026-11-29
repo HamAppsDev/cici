@@ -38,7 +38,7 @@ console.log('roles menu updated')
 // 2. The Join GitHub message.
 const me = await api('GET', '/users/@me')
 const join = {
-  embeds: [{ color: 0x24292f, title: 'Join HamAppsDev on GitHub 🐙', description: "Click below and sign in with GitHub. I'll add you to the org. Nothing about you is stored." }],
+  embeds: [{ color: 0x24292f, title: 'Join HamAppsDev on GitHub 🐙', description: "Click below and sign in with GitHub. I'll add you to the org." }],
   components: [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'github', label: 'Join GitHub', emoji: { name: '🐙' } }] }],
 }
 const existing = (await api('GET', `/channels/${JOIN_CHANNEL}/messages?limit=50`)).find(

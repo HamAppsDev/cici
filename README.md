@@ -19,7 +19,7 @@ New members join with the permanent invite (https://discord.gg/7edtbs8pua) and c
 
 1. They click **Verify** in ✅・verify. Cici privately replies with a personal 15-minute link.
 2. The link signs them in with Google. Only Hamilton accounts (`hd` = `hamilton.edu`) pass.
-3. They get the **Member** role, their server nickname becomes their real name, and Cici welcomes them in #general. Nothing about them is stored.
+3. They get the **Member** role, their server nickname becomes their real name, and Cici welcomes them in #general.
 4. In 🎭・roles, Cici's menu gives interest roles (💻 Development, 🎨 Design, 📋 Product, 📣 Marketing, 🤝 Community for people who just want to hang out).
 
 ### Bug reports to GitHub Issues
@@ -39,7 +39,7 @@ Members with **💻 Development** see 🐙・join-github (in ➤ Start Here). Co
 1. They click **Join GitHub**. Cici checks they have Member and Development, then privately replies with a personal 15-minute link.
 2. The link signs them in with GitHub, so Cici learns their GitHub username without anyone typing it.
 3. Cici checks their Discord roles again, invites them to **HamAppsDev** as a plain member, and tries to accept the invite for them. If GitHub doesn't allow that, they get a button to https://github.com/orgs/HamAppsDev/invitation.
-4. The invite is logged in #mod-log, and their GitHub sign-in is thrown away. Nothing about them is stored.
+4. The invite is logged in #mod-log, and their GitHub sign-in is thrown away.
 
 People already in the org (including owners) are never touched: GitHub's invite call would change their role, so Cici checks first. GitHub allows about 50 invites a day; after that Cici asks people to try tomorrow. Removing someone's Development role does **not** remove them from the org; do that on GitHub.
 

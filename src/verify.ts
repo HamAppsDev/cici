@@ -13,7 +13,7 @@
 //                        and Cici welcomes them in #general.
 //   GET  /github/start, /github/callback   GitHub sign-in for joining the org (src/github.ts)
 //
-// Nothing about the person is stored. The Member role is the only record that they verified.
+// The Member role is the only record that they verified.
 
 import { createHash, createPublicKey, randomBytes, verify as verifySig } from 'node:crypto'
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda'
