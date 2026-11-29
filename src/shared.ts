@@ -42,6 +42,7 @@ export const cfg = {
   /** role id -> channel shown to people with that role */
   interests: JSON.parse(process.env.DISCORD_INTEREST_ROLES ?? '{}') as Record<string, { label: string; channelId: string }>,
   generalChannelId: process.env.DISCORD_GENERAL_CHANNEL_ID!,
+  welcomeChannelId: process.env.DISCORD_WELCOME_CHANNEL_ID!,
   rolesChannelId: process.env.DISCORD_ROLES_CHANNEL_ID!,
   publicKey: process.env.DISCORD_PUBLIC_KEY!,
   googleClientId: process.env.GOOGLE_OAUTH_CLIENT_ID!,

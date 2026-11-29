@@ -10,7 +10,7 @@
 //   GET  /start?t=...    the personal link: sends the person to Google, Hamilton accounts only
 //   GET  /callback       Google sends them back here. If it's a real @hamilton.edu account:
 //                        gives the Member role, sets their server nickname to their real name,
-//                        and Cici welcomes them in #general.
+//                        and Cici welcomes them in #welcome.
 //   GET  /github/start, /github/callback   GitHub sign-in for joining the org (src/github.ts)
 //
 // The Member role is the only record that they verified.
@@ -260,11 +260,11 @@ async function callback(event: UrlEvent): Promise<UrlResult> {
     if (!(e instanceof DiscordError && e.status === 403)) throw e
   })
   if (firstTime) {
-    await discord('POST', `/channels/${cfg.generalChannelId}/messages`, {
+    await discord('POST', `/channels/${cfg.welcomeChannelId}/messages`, {
       content:
         `Welcome to HamApps, <@${p.u}>! 🎉📦\n` +
-        `Pick your interests in <#${cfg.rolesChannelId}> to unlock team channels, ` +
-        `and say hi right here: who you are, your class year, and what you'd like to build.`,
+        `Next stop: head to <#${cfg.rolesChannelId}> and pick your interests to unlock team channels. ` +
+        `Then say hi in <#${cfg.generalChannelId}>: who you are, your class year, and what you'd like to build.`,
       allowed_mentions: { users: [p.u] },
     })
   }
