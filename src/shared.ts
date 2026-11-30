@@ -48,7 +48,7 @@ export const cfg = {
   googleClientId: process.env.GOOGLE_OAUTH_CLIENT_ID!,
   baseUrl: process.env.VERIFY_BASE_URL!, // https://verify.hamapps.dev
   joinUrl: process.env.JOIN_URL!, // the permanent Discord invite
-  kickAfterMinutes: Number(process.env.KICK_AFTER_MINUTES ?? '20'),
+  kickAfterMinutes: Number(process.env.KICK_AFTER_MINUTES ?? '1500'),
   officerRoleId: process.env.DISCORD_OFFICER_ROLE_ID!,
   modLogChannelId: process.env.DISCORD_MODLOG_CHANNEL_ID!,
   /** command name -> forum channel and its tag IDs (see DISCORD_FORUMS in sst.config.ts) */

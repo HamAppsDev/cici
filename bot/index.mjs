@@ -2,10 +2,11 @@
 // Discord, which is what makes her show as online. Everything here reacts to things as they happen:
 //
 //   - Status line ("Watching over HamApps 📦")
-//   - Someone joins     -> greets them in #welcome; warns officers about brand-new accounts; raid alert
-//   - 10 minutes unverified -> reminder DM; 15 minutes -> DM with the invite + kick
-//                         (the Cleanup Lambda kicks at 20 minutes as a backup if this instance is down)
-//   - Someone verifies  -> tour DM; their #welcome greeting is cleaned up
+//   - Someone joins     -> greets them privately by DM (closed DMs: a quick ping in ✅・verify, deleted after a few
+//                         seconds, so the channel stays clean); warns officers about brand-new accounts; raid alert
+//   - 12 hours unverified -> reminder DM; 24 hours -> DM with the invite + kick
+//                         (the Cleanup Lambda kicks at 25 hours as a backup if this instance is down)
+//   - Someone verifies  -> tour DM
 //   - A member leaves   -> notice for officers in #leadership
 //   - #mod-log          -> deleted/edited messages, kicks, bans, role changes
 //   - @Cici             -> AI reply in character (Claude), 20 per person per day
@@ -56,8 +57,8 @@ const AI_DAILY_LIMIT = 20
 const RAID_JOINS = 5
 const RAID_WINDOW_MS = 2 * 60_000
 const NEW_ACCOUNT_DAYS = 7
-const REMIND_AFTER_MS = 10 * 60_000 // unverified for this long -> reminder DM
-const KICK_AFTER_MS = 15 * 60_000 // unverified for this long -> removed (only people who joined after go-live)
+const REMIND_AFTER_MS = 12 * 60 * 60_000 // unverified for this long -> reminder DM
+const KICK_AFTER_MS = 24 * 60 * 60_000 // unverified for this long -> removed (only people who joined after go-live)
 
 // ---------- Secrets ----------
 const ssm = new SSMClient({ region: process.env.AWS_REGION ?? 'us-east-2' })
@@ -129,21 +130,31 @@ client.once(Events.ClientReady, async (c) => {
 })
 
 // ---------- Joins: greeting, new-account warning, raid alert ----------
-const greetings = new Map() // user id -> greeting message id in #welcome
 const recentJoins = []
 let raidUntil = 0
 
 client.on(Events.GuildMemberAdd, async (m) => {
   if (m.guild.id !== ID.guild || m.user.bot) return
   log('join', m.id)
+  // Join events can't send "only you can see this" messages (those only exist as replies to a click or a
+  // /command), so the greeting goes by DM. If DMs are closed, ping them in ✅・verify (ID.welcome) and delete
+  // it a few seconds later: they still get the notification, and nobody else's view of the channel fills up.
+  const verifyLink = `https://discord.com/channels/${ID.guild}/${ID.welcome}`
   try {
-    const msg = await channel(ID.welcome)?.send({
-      content: `Welcome to HamApps, ${m}! 📦🐱 I'm Cici. Click **Verify** in the message above to unlock the server. You have 15 minutes.`,
-      allowedMentions: { users: [m.id] },
-    })
-    if (msg) greetings.set(m.id, msg.id)
-  } catch (e) {
-    log('greet failed', e.message)
+    await m.send(
+      `Welcome to HamApps, ${m}! 📦🐱 I'm Cici. Open **✅・verify** (${verifyLink}), click **Verify**, and sign in ` +
+        `with your @hamilton.edu Google account to unlock the server. You have 24 hours.`,
+    )
+  } catch {
+    try {
+      const msg = await channel(ID.welcome)?.send({
+        content: `${m} 📦🐱 Click **Verify** in the message above to unlock the server. You have 24 hours.`,
+        allowedMentions: { users: [m.id] },
+      })
+      if (msg) setTimeout(() => msg.delete().catch(() => {}), 5_000)
+    } catch (e) {
+      log('greet failed', e.message)
+    }
   }
 
   const ageDays = (Date.now() - m.user.createdTimestamp) / 86_400_000
@@ -163,13 +174,13 @@ client.on(Events.GuildMemberAdd, async (m) => {
       paused = `I couldn't pause invites (${e.message}). Pause them in Server Settings → Safety Setup.`
     }
     await channel(ID.modLog)?.send({
-      content: `<@&${ID.officer}> 🚨 **Possible raid:** ${recentJoins.length} people joined in 2 minutes. ${paused} Unverified people can only see ✅・verify and will be removed after 15 minutes.`,
+      content: `<@&${ID.officer}> 🚨 **Possible raid:** ${recentJoins.length} people joined in 2 minutes. ${paused} Unverified people can only see ✅・verify and will be removed after 24 hours.`,
       allowedMentions: { roles: [ID.officer] },
     })
   }
 })
 
-// ---------- Unverified: reminder at 10 minutes, kick at 15 ----------
+// ---------- Unverified: reminder at 12 hours, kick at 24 ----------
 // Checked every minute (and right after a restart), so nobody is missed while the bot was down.
 // Never touches bots, anyone with the Member role, or anyone who joined before go-live.
 const reminded = new Set()
@@ -188,12 +199,12 @@ async function checkUnverified() {
         await m
           .send(
             `Hi, it's Cici from HamApps 📦🐱. You were removed from the HamApps Discord because your Hamilton ` +
-              `account wasn't verified within 15 minutes. You're welcome back any time: ${JOIN_URL}, ` +
-              `then click **Verify** in ✅・verify right away.`,
+              `account wasn't verified within 24 hours. You're welcome back any time: ${JOIN_URL}, ` +
+              `then click **Verify** in ✅・verify.`,
           )
           .catch(() => {}) // DMs closed; kick anyway
         await m
-          .kick('Not verified within 15 minutes')
+          .kick('Not verified within 24 hours')
           .then(() => log('kicked unverified', m.id))
           .catch((e) => log('kick failed', m.id, e.message))
         reminded.delete(m.id)
@@ -202,7 +213,7 @@ async function checkUnverified() {
         await m
           .send(
             `Hi! It's Cici from HamApps 📦🐱. You haven't verified yet, and unverified accounts are removed ` +
-              `after 15 minutes (about 5 minutes left). Open **✅・verify**, click **Verify**, and sign in ` +
+              `after 24 hours (about 12 hours left). Open **✅・verify**, click **Verify**, and sign in ` +
               `with your @hamilton.edu account. If you miss it, you can always rejoin: ${JOIN_URL}`,
           )
           .then(() => log('reminded', m.id))
@@ -221,9 +232,6 @@ client.on(Events.GuildMemberUpdate, async (before, after) => {
   const removed = before.partial ? new Map() : before.roles.cache.filter((r) => !after.roles.cache.has(r.id))
 
   if (added.has(ID.member)) {
-    const gid = greetings.get(after.id)
-    if (gid) channel(ID.welcome)?.messages.delete(gid).catch(() => {})
-    greetings.delete(after.id)
     after
       .send(
         `You're verified! 🎉 Quick tour:\n` +
@@ -247,7 +255,6 @@ client.on(Events.GuildMemberUpdate, async (before, after) => {
 // ---------- Leaves, kicks, bans ----------
 client.on(Events.GuildMemberRemove, async (m) => {
   if (m.guild.id !== ID.guild || m.user.bot) return
-  greetings.delete(m.id)
   reminded.delete(m.id)
   let how = 'left'
   try {

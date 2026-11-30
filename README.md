@@ -10,8 +10,8 @@ Cici has two halves on AWS (us-east-2). If the always-on half goes down, verific
 | --- | --- | --- |
 | `src/verify.ts` | Lambda at https://verify.hamapps.dev | The **Verify** button, Hamilton Google sign-in, the interest menu, and all `/commands` (Discord sends every click and command here) |
 | `src/commands.ts`, `src/commands.json` | same Lambda | The `/commands`. Slow ones reply "thinking…" and are finished by the **Followup** Lambda (`src/followup.ts`) |
-| `src/cleanup.ts` | Lambda, every 5 minutes | Backup kick: people who joined after go-live and still aren't verified after 20 minutes (the bot normally kicks at 15) |
-| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, live stat channels, greetings, 10-minute reminder and 15-minute kick for unverified joiners, tour DM, mod log, raid alert, @Cici AI replies (Claude), event reminders, Lofi Lounge |
+| `src/cleanup.ts` | Lambda, every 5 minutes | Backup kick: people who joined after go-live and still aren't verified after 25 hours (the bot normally kicks at 24) |
+| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, live stat channels, private DM greeting, 12-hour reminder and 24-hour kick for unverified joiners, tour DM, mod log, raid alert, @Cici AI replies (Claude), event reminders, Lofi Lounge |
 
 ### Verification
 
