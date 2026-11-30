@@ -3,7 +3,8 @@
 // Cici, the HamApps Discord mascot bot, on AWS (us-east-2):
 //   - https://verify.hamapps.dev: Discord button clicks + Hamilton Google sign-in (src/verify.ts)
 //     + GitHub sign-in for joining the HamAppsDev org (src/github.ts)
-//   - an hourly job that kicks new joiners who didn't verify within 48 hours (src/cleanup.ts)
+//   - a job every 5 minutes that kicks new joiners still unverified after 20 minutes, as a backup for the
+//     always-on bot, which kicks at 15 (src/cleanup.ts)
 //   - /commands (src/commands.ts); slow ones are finished by the Followup Lambda (src/followup.ts)
 //   - "Cici live" on one small EC2 instance (bot/): online status, greetings, mod log, AI replies, Lofi Lounge
 //
@@ -58,7 +59,7 @@ export default $config({
       GOOGLE_OAUTH_CLIENT_ID: '985964992339-238ra3871ci4l2l8612bk02g18d9linc.apps.googleusercontent.com', // public
       VERIFY_BASE_URL: 'https://verify.hamapps.dev',
       JOIN_URL: 'https://discord.gg/7edtbs8pua',
-      KICK_AFTER_HOURS: '48',
+      KICK_AFTER_MINUTES: '20', // backup only; the bot kicks at 15 minutes
       DISCORD_OFFICER_ROLE_ID: '1575706929551118426',
       DISCORD_MODLOG_CHANNEL_ID: '1575763408823918672',
       // Joining the GitHub org (src/github.ts): 🐙・join-github, the Development role, and the public client ID
@@ -106,7 +107,7 @@ export default $config({
       permissions: [readParams, readGithubParams, { actions: ['lambda:InvokeFunction'], resources: [followup.arn] }],
     })
     new sst.aws.CronV2('Cleanup', {
-      schedule: 'rate(1 hour)',
+      schedule: 'rate(5 minutes)',
       function: {
         handler: 'src/cleanup.handler',
         runtime: 'nodejs22.x',

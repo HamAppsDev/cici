@@ -1,6 +1,7 @@
-// Runs every hour (EventBridge Scheduler). Kicks people who joined the HamApps Discord AFTER go-live
-// and still haven't verified (no Member role) KICK_AFTER_HOURS (48) hours later. Cici DMs them first
-// with the join link so they can come back and verify.
+// Backup for the kick in bot/index.mjs. Runs every 5 minutes (EventBridge Scheduler) and kicks people who
+// joined the HamApps Discord AFTER go-live and still haven't verified (no Member role) KICK_AFTER_MINUTES (20)
+// minutes later. The always-on bot normally kicks them at 15 minutes; this only catches anyone it missed
+// (for example while the EC2 instance is down). Cici DMs them first with the join link so they can come back.
 //
 // Never touches: bots, anyone with the Member role, or anyone who joined before go-live
 // (/cici/DISCORD_VERIFY_GO_LIVE in Parameter Store). If that parameter is missing, it does nothing.
@@ -21,7 +22,7 @@ export async function handler() {
     console.log('DISCORD_VERIFY_GO_LIVE not set; nothing to do')
     return { kicked: 0 }
   }
-  const cutoff = Date.now() - cfg.kickAfterHours * 3_600_000
+  const cutoff = Date.now() - cfg.kickAfterMinutes * 60_000
 
   const members: Member[] = []
   for (let after = '0'; ; ) {
@@ -43,14 +44,14 @@ export async function handler() {
       await discord('POST', `/channels/${dm.id}/messages`, {
         content:
           `Hi, it's Cici from HamApps 📦🐱. You were removed from the HamApps Discord because your Hamilton ` +
-          `account wasn't verified within ${cfg.kickAfterHours} hours. You're welcome back any time: ` +
-          `${cfg.joinUrl}, then click **Verify** in ✅・verify.`,
+          `account wasn't verified within 15 minutes. You're welcome back any time: ` +
+          `${cfg.joinUrl}, then click **Verify** in ✅・verify right away.`,
       })
     } catch {
       // DMs closed; kick anyway.
     }
     try {
-      await discord('DELETE', `/guilds/${cfg.guildId}/members/${m.user.id}`, undefined, `Not verified within ${cfg.kickAfterHours} hours`)
+      await discord('DELETE', `/guilds/${cfg.guildId}/members/${m.user.id}`, undefined, 'Not verified within 15 minutes')
       kicked++
       console.log('kicked', m.user.id)
     } catch (e) {
