@@ -3,7 +3,8 @@
 //
 //   - Status line ("Watching over HamApps 📦")
 //   - Someone joins     -> greets them in #welcome; warns officers about brand-new accounts; raid alert
-//   - 24 hours unverified -> friendly reminder DM (the Lambda kicks at 48 hours)
+//   - 10 minutes unverified -> reminder DM; 15 minutes -> DM with the invite + kick
+//                         (the Cleanup Lambda kicks at 20 minutes as a backup if this instance is down)
 //   - Someone verifies  -> tour DM; their #welcome greeting is cleaned up
 //   - A member leaves   -> notice for officers in #leadership
 //   - #mod-log          -> deleted/edited messages, kicks, bans, role changes
@@ -55,6 +56,8 @@ const AI_DAILY_LIMIT = 20
 const RAID_JOINS = 5
 const RAID_WINDOW_MS = 2 * 60_000
 const NEW_ACCOUNT_DAYS = 7
+const REMIND_AFTER_MS = 10 * 60_000 // unverified for this long -> reminder DM
+const KICK_AFTER_MS = 15 * 60_000 // unverified for this long -> removed (only people who joined after go-live)
 
 // ---------- Secrets ----------
 const ssm = new SSMClient({ region: process.env.AWS_REGION ?? 'us-east-2' })
@@ -116,7 +119,8 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rotateStatus, 10 * 60_000)
   const guild = c.guilds.cache.get(ID.guild)
   await guild?.members.fetch().catch((e) => log('member fetch failed', e.message))
-  setInterval(remindUnverified, 15 * 60_000)
+  setInterval(checkUnverified, 60_000)
+  checkUnverified()
   setInterval(eventReminders, 5 * 60_000)
   setInterval(updateStats, 10 * 60_000)
   updateStats()
@@ -134,7 +138,7 @@ client.on(Events.GuildMemberAdd, async (m) => {
   log('join', m.id)
   try {
     const msg = await channel(ID.welcome)?.send({
-      content: `Welcome to HamApps, ${m}! 📦🐱 I'm Cici. Click **Verify** in the message above to unlock the server. You have 48 hours.`,
+      content: `Welcome to HamApps, ${m}! 📦🐱 I'm Cici. Click **Verify** in the message above to unlock the server. You have 15 minutes.`,
       allowedMentions: { users: [m.id] },
     })
     if (msg) greetings.set(m.id, msg.id)
@@ -159,30 +163,54 @@ client.on(Events.GuildMemberAdd, async (m) => {
       paused = `I couldn't pause invites (${e.message}). Pause them in Server Settings → Safety Setup.`
     }
     await channel(ID.modLog)?.send({
-      content: `<@&${ID.officer}> 🚨 **Possible raid:** ${recentJoins.length} people joined in 2 minutes. ${paused} Unverified people can only see ✅・verify and will be removed after 48 hours.`,
+      content: `<@&${ID.officer}> 🚨 **Possible raid:** ${recentJoins.length} people joined in 2 minutes. ${paused} Unverified people can only see ✅・verify and will be removed after 15 minutes.`,
       allowedMentions: { roles: [ID.officer] },
     })
   }
 })
 
-// ---------- 24-hour reminder DM ----------
-async function remindUnverified() {
+// ---------- Unverified: reminder at 10 minutes, kick at 15 ----------
+// Checked every minute (and right after a restart), so nobody is missed while the bot was down.
+// Never touches bots, anyone with the Member role, or anyone who joined before go-live.
+const reminded = new Set()
+let checking = false
+async function checkUnverified() {
   const guild = client.guilds.cache.get(ID.guild)
-  if (!guild) return
-  const now = Date.now()
-  for (const m of guild.members.cache.values()) {
-    if (m.user.bot || m.roles.cache.has(ID.member) || !m.joinedTimestamp || m.joinedTimestamp < goLive) continue
-    const age = now - m.joinedTimestamp
-    if (age >= 24 * 3_600_000 && age < 24 * 3_600_000 + 15 * 60_000) {
-      await m
-        .send(
-          `Hi! It's Cici from HamApps 📦🐱. You joined our Discord yesterday but haven't verified yet. ` +
-            `Open **✅・verify**, click **Verify**, and sign in with your @hamilton.edu account. ` +
-            `Unverified accounts are removed after 48 hours (you can always rejoin: ${JOIN_URL}).`,
-        )
-        .then(() => log('reminded', m.id))
-        .catch(() => log('reminder DM closed', m.id))
+  if (!guild || checking) return
+  checking = true
+  try {
+    const now = Date.now()
+    for (const m of guild.members.cache.values()) {
+      if (m.user.bot || m.roles.cache.has(ID.member) || !m.joinedTimestamp || m.joinedTimestamp < goLive) continue
+      const age = now - m.joinedTimestamp
+      if (age >= KICK_AFTER_MS) {
+        if (!m.kickable) continue
+        await m
+          .send(
+            `Hi, it's Cici from HamApps 📦🐱. You were removed from the HamApps Discord because your Hamilton ` +
+              `account wasn't verified within 15 minutes. You're welcome back any time: ${JOIN_URL}, ` +
+              `then click **Verify** in ✅・verify right away.`,
+          )
+          .catch(() => {}) // DMs closed; kick anyway
+        await m
+          .kick('Not verified within 15 minutes')
+          .then(() => log('kicked unverified', m.id))
+          .catch((e) => log('kick failed', m.id, e.message))
+        reminded.delete(m.id)
+      } else if (age >= REMIND_AFTER_MS && !reminded.has(m.id)) {
+        reminded.add(m.id)
+        await m
+          .send(
+            `Hi! It's Cici from HamApps 📦🐱. You haven't verified yet, and unverified accounts are removed ` +
+              `after 15 minutes (about 5 minutes left). Open **✅・verify**, click **Verify**, and sign in ` +
+              `with your @hamilton.edu account. If you miss it, you can always rejoin: ${JOIN_URL}`,
+          )
+          .then(() => log('reminded', m.id))
+          .catch(() => log('reminder DM closed', m.id))
+      }
     }
+  } finally {
+    checking = false
   }
 }
 
@@ -220,6 +248,7 @@ client.on(Events.GuildMemberUpdate, async (before, after) => {
 client.on(Events.GuildMemberRemove, async (m) => {
   if (m.guild.id !== ID.guild || m.user.bot) return
   greetings.delete(m.id)
+  reminded.delete(m.id)
   let how = 'left'
   try {
     const logs = await m.guild.fetchAuditLogs({ type: AuditLogEvent.MemberKick, limit: 3 })
