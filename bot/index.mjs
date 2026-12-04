@@ -52,7 +52,7 @@ const ID = {
   modLog: '1575763408823918672',
   lofi: '1575763409662640191',
 }
-const JOIN_URL = 'https://discord.gg/7edtbs8pua'
+const JOIN_URL = 'https://discord.gg/q3nxWrMpXd'
 const AI_DAILY_LIMIT = 20
 const RAID_JOINS = 5
 const RAID_WINDOW_MS = 2 * 60_000
