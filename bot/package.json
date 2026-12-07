@@ -1,13 +1,12 @@
 {
   "name": "cici-live",
   "private": true,
-  "description": "Cici's always-on part (runs on the EC2 instance): greetings, reminders, mod log, raid alert, AI replies, event reminders, Lofi Lounge",
+  "description": "Cici's always-on part (runs on the EC2 instance): greetings, reminders, mod log, raid alert, event reminders, Lofi Lounge",
   "type": "module",
   "main": "index.mjs",
   "engines": { "node": ">=22" },
   "scripts": { "start": "node index.mjs" },
   "dependencies": {
-    "@anthropic-ai/sdk": "*",
     "@aws-sdk/client-ssm": "^3",
     "@discordjs/voice": "*",
     "@snazzah/davey": "*",

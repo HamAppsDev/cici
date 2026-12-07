@@ -6,7 +6,7 @@
 //   - a job every 5 minutes that kicks new joiners still unverified after 25 hours, as a backup for the
 //     always-on bot, which kicks at 15 (src/cleanup.ts)
 //   - /commands (src/commands.ts); slow ones are finished by the Followup Lambda (src/followup.ts)
-//   - "Cici live" on one small EC2 instance (bot/): online status, greetings, mod log, AI replies, Lofi Lounge
+//   - "Cici live" on one small EC2 instance (bot/): online status, greetings, mod log, Lofi Lounge
 //
 // Deploy: ./deploy.sh (reads the Cloudflare values from Parameter Store; nothing secret on disk).
 // Secrets are read by the functions at run time from Parameter Store /cici/*, never from this repo.
@@ -141,7 +141,6 @@ export default $config({
                 Action: ['ssm:GetParameters'],
                 Resource: [
                   param('DISCORD_MASCOT_BOT_TOKEN'),
-                  param('ANTHROPIC_API_KEY'),
                   param('DISCORD_VERIFY_GO_LIVE'),
                   param('LOFI_STREAM_URL'),
                 ],
