@@ -11,7 +11,7 @@ Cici has two halves on AWS (us-east-2). If the always-on half goes down, verific
 | `src/verify.ts` | Lambda at https://verify.hamapps.dev | The **Verify** button, Hamilton Google sign-in, the interest menu, and all `/commands` (Discord sends every click and command here) |
 | `src/commands.ts`, `src/commands.json` | same Lambda | The `/commands`. Slow ones reply "thinking…" and are finished by the **Followup** Lambda (`src/followup.ts`) |
 | `src/cleanup.ts` | Lambda, every 5 minutes | Backup kick: people who joined after go-live and still aren't verified after 25 hours (the bot normally kicks at 24) |
-| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, live stat channels, private DM greeting, 12-hour reminder and 24-hour kick for unverified joiners, tour DM, mod log, raid alert, @Cici AI replies (Claude), event reminders, Lofi Lounge |
+| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, live stat channels, private DM greeting, 12-hour reminder and 24-hour kick for unverified joiners, tour DM, mod log, raid alert, event reminders, Lofi Lounge |
 
 ### Verification
 
@@ -64,7 +64,6 @@ All secrets are in AWS Parameter Store (us-east-2) as encrypted SecureStrings. N
 | `/cici/DISCORD_MASCOT_BOT_TOKEN` | Cici's bot token (Developer Portal → Cici → Bot → Reset Token) |
 | `/cici/GOOGLE_OAUTH_CLIENT_SECRET_VERIFY` | Google OAuth client "HamApps Discord verify" |
 | `/cici/VERIFY_LINK_SECRET` | Random string that signs the verify links |
-| `/cici/ANTHROPIC_API_KEY` | Claude API key for @Cici replies (console.anthropic.com) |
 | `/cici/DISCORD_VERIFY_GO_LIVE` | Go-live date (not secret) |
 | `/cici/GITHUB_APP_CLIENT_SECRET` | GitHub App "Cici" → Client secrets (only the Verify Lambda can read it) |
 | `/cici/GITHUB_APP_PRIVATE_KEY` | GitHub App "Cici" → Private keys, the whole `.pem` text (only the Verify Lambda can read it) |

@@ -54,7 +54,6 @@ export const HELP = [
   '`/request` ask us to build something → 📨・requests',
   '`/ask` a question → ❓・help',
   '',
-  '**@Cici** ask me anything about HamApps (20 a day each)',
   '🎵 join **Lofi Lounge** and I\'ll play music',
   '',
   '**Officers**',
