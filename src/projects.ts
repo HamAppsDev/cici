@@ -9,7 +9,7 @@ import { cfg, discord } from './shared'
 const PREFIX = 'Project: ' // same in bot/index.mjs
 const MAX_PROJECTS = 25 // Discord's limit for one menu and one embed
 
-interface Project {
+export interface Project {
   id: string // the role
   name: string
 }
@@ -18,7 +18,7 @@ interface Project {
 const slug = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /** Every project, oldest first. */
-async function projects(): Promise<Project[]> {
+export async function projects(): Promise<Project[]> {
   const roles = await discord<{ id: string; name: string; managed: boolean }[]>('GET', `/guilds/${cfg.guildId}/roles`)
   return roles
     .filter((r) => r.name.startsWith(PREFIX) && !r.managed)
@@ -26,7 +26,7 @@ async function projects(): Promise<Project[]> {
     .sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))
 }
 
-const find = (all: Project[], typed: string) => all.find((p) => p.id === typed) ?? all.find((p) => slug(p.name) === slug(typed))
+export const find = (all: Project[], typed: string) => all.find((p) => p.id === typed) ?? all.find((p) => slug(p.name) === slug(typed))
 const rolePath = (userId: string, roleId: string) => `/guilds/${cfg.guildId}/members/${userId}/roles/${roleId}`
 const isOfficer = (i: CommandInteraction) => i.member.roles.includes(cfg.officerRoleId)
 

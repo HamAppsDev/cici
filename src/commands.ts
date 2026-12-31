@@ -4,6 +4,7 @@
 // The list of commands Discord shows is src/commands.json (registered by scripts/register-commands.mjs).
 
 import { sendToGithubButton } from './github-issues'
+import { hours } from './meet'
 import { addProject, projectCommand, removeProject } from './projects'
 import { cfg, discord, DiscordError, params } from './shared'
 
@@ -47,7 +48,7 @@ export const HELP = [
   '**Everyone**',
   '`/help` this list · `/links` our apps and links · `/officers` who to ask',
   '`/status` are our apps up? · `/menu` today\'s dining menu',
-  '`/poll` quick poll',
+  '`/poll` quick poll · `/meet` find a time that works for everyone',
   '`/project` join or leave a project (everyone is listed in 📌・whos-on-what)',
   '',
   '**Post something** (Cici files it in the right place, you discuss in the thread)',
@@ -77,6 +78,11 @@ export function quick(i: CommandInteraction): { response: object; deferred: bool
       response: reply({ embeds: [{ color: NAVY, title: 'HamApps links', description: LINKS.map(([l, u]) => `${l}: ${u}`).join('\n') }] }),
       deferred: false,
     }
+  if (name === 'meet') {
+    const h = hours(i)
+    if ('problem' in h) return { response: reply({ content: h.problem }, true), deferred: false }
+    return { response: { type: 5, data: { flags: 64 } }, deferred: true } // src/meet.ts asks which days
+  }
   if (name === 'poll') {
     const answers = ['option1', 'option2', 'option3', 'option4', 'option5']
       .map((n) => opt(i, n))

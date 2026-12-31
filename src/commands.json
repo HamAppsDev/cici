@@ -119,6 +119,210 @@
     ]
   },
   {
+    "name": "meet",
+    "description": "Find a day and time that works for everyone (you pick the days next)",
+    "type": 1,
+    "options": [
+      {
+        "type": 3,
+        "name": "title",
+        "description": "What the meeting is for",
+        "required": true,
+        "max_length": 90
+      },
+      {
+        "type": 3,
+        "name": "project",
+        "description": "Shows who on this project hasn't answered yet",
+        "autocomplete": true
+      },
+      {
+        "type": 4,
+        "name": "length",
+        "description": "How long it takes (default 1 hour)",
+        "choices": [
+          {
+            "name": "30 minutes",
+            "value": 30
+          },
+          {
+            "name": "1 hour",
+            "value": 60
+          },
+          {
+            "name": "1.5 hours",
+            "value": 90
+          },
+          {
+            "name": "2 hours",
+            "value": 120
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "from",
+        "description": "Earliest time (default 9 AM)",
+        "choices": [
+          {
+            "name": "7 AM",
+            "value": 7
+          },
+          {
+            "name": "8 AM",
+            "value": 8
+          },
+          {
+            "name": "9 AM",
+            "value": 9
+          },
+          {
+            "name": "10 AM",
+            "value": 10
+          },
+          {
+            "name": "11 AM",
+            "value": 11
+          },
+          {
+            "name": "12 PM",
+            "value": 12
+          },
+          {
+            "name": "1 PM",
+            "value": 13
+          },
+          {
+            "name": "2 PM",
+            "value": 14
+          },
+          {
+            "name": "3 PM",
+            "value": 15
+          },
+          {
+            "name": "4 PM",
+            "value": 16
+          },
+          {
+            "name": "5 PM",
+            "value": 17
+          },
+          {
+            "name": "6 PM",
+            "value": 18
+          },
+          {
+            "name": "7 PM",
+            "value": 19
+          },
+          {
+            "name": "8 PM",
+            "value": 20
+          },
+          {
+            "name": "9 PM",
+            "value": 21
+          },
+          {
+            "name": "10 PM",
+            "value": 22
+          },
+          {
+            "name": "11 PM",
+            "value": 23
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "to",
+        "description": "Latest time (default 10 PM)",
+        "choices": [
+          {
+            "name": "8 AM",
+            "value": 8
+          },
+          {
+            "name": "9 AM",
+            "value": 9
+          },
+          {
+            "name": "10 AM",
+            "value": 10
+          },
+          {
+            "name": "11 AM",
+            "value": 11
+          },
+          {
+            "name": "12 PM",
+            "value": 12
+          },
+          {
+            "name": "1 PM",
+            "value": 13
+          },
+          {
+            "name": "2 PM",
+            "value": 14
+          },
+          {
+            "name": "3 PM",
+            "value": 15
+          },
+          {
+            "name": "4 PM",
+            "value": 16
+          },
+          {
+            "name": "5 PM",
+            "value": 17
+          },
+          {
+            "name": "6 PM",
+            "value": 18
+          },
+          {
+            "name": "7 PM",
+            "value": 19
+          },
+          {
+            "name": "8 PM",
+            "value": 20
+          },
+          {
+            "name": "9 PM",
+            "value": 21
+          },
+          {
+            "name": "10 PM",
+            "value": 22
+          },
+          {
+            "name": "11 PM",
+            "value": 23
+          },
+          {
+            "name": "Midnight",
+            "value": 24
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "place",
+        "description": "Where (default: the 🎙️ Meeting voice channel)",
+        "max_length": 100
+      },
+      {
+        "type": 5,
+        "name": "ping",
+        "description": "Ping the project's people once (default no)"
+      }
+    ]
+  },
+  {
     "name": "project",
     "description": "Join or leave a project (see everyone in 📌・whos-on-what)",
     "type": 1,

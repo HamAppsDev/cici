@@ -53,6 +53,7 @@ export default $config({
         '1576034063481966802': { label: '🤝 Community', channelId: '1574132642969034782' }, // just here to hang out -> 💬・general
       }),
       DISCORD_BOARD_CHANNEL_ID: '1587972520768970833', // 📌・whos-on-what
+      DISCORD_MEETING_CHANNEL_ID: '1575709097209364582', // 🎙️ Meeting: where /meet events happen unless a place is given
       DISCORD_GENERAL_CHANNEL_ID: '1574132642969034782',
       DISCORD_ROLES_CHANNEL_ID: '1575709072731410554',
       DISCORD_WELCOME_CHANNEL_ID: '1576497638440837241', // 👋・welcome (read-only for members)
@@ -86,14 +87,22 @@ export default $config({
       resources: [param('GITHUB_APP_CLIENT_SECRET'), param('GITHUB_APP_PRIVATE_KEY')],
     }
 
+    // /meet polls and answers (src/meet.ts). Pay per use; items delete themselves a week after the poll's last day.
+    const meets = new sst.aws.Dynamo('Meets', {
+      fields: { pk: 'string', sk: 'string' },
+      primaryIndex: { hashKey: 'pk', rangeKey: 'sk' },
+      ttl: 'expire',
+    })
+    const useMeets = { actions: ['dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem'], resources: [meets.arn] }
+
     // Finishes slow /commands in the background (Discord only waits 3 seconds for the first answer).
     const followup = new sst.aws.Function('Followup', {
       handler: 'src/followup.handler',
       runtime: 'nodejs22.x',
       timeout: '30 seconds',
       memory: '256 MB',
-      environment: env,
-      permissions: [readParams, readGithubParams],
+      environment: { ...env, MEETS_TABLE: meets.name },
+      permissions: [readParams, readGithubParams, useMeets],
     })
 
     const router = new sst.aws.Router('VerifyRouter', {
@@ -105,8 +114,8 @@ export default $config({
       timeout: '20 seconds', // the GitHub sign-in makes several calls to GitHub and Discord in a row
       memory: '256 MB',
       url: { router: { instance: router } },
-      environment: { ...env, FOLLOWUP_FUNCTION: followup.name },
-      permissions: [readParams, readGithubParams, { actions: ['lambda:InvokeFunction'], resources: [followup.arn] }],
+      environment: { ...env, MEETS_TABLE: meets.name, FOLLOWUP_FUNCTION: followup.name },
+      permissions: [readParams, readGithubParams, useMeets, { actions: ['lambda:InvokeFunction'], resources: [followup.arn] }],
     })
     new sst.aws.CronV2('Cleanup', {
       schedule: 'rate(5 minutes)',

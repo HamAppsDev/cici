@@ -41,6 +41,7 @@ export const cfg = {
   memberRoleId: process.env.DISCORD_MEMBER_ROLE_ID!,
   /** role id -> label, and the channel to point people with that role to (if any) */
   interests: JSON.parse(process.env.DISCORD_INTEREST_ROLES ?? '{}') as Record<string, { label: string; channelId?: string }>,
+  meetingChannelId: process.env.DISCORD_MEETING_CHANNEL_ID ?? '',
   boardChannelId: process.env.DISCORD_BOARD_CHANNEL_ID ?? '',
   generalChannelId: process.env.DISCORD_GENERAL_CHANNEL_ID!,
   welcomeChannelId: process.env.DISCORD_WELCOME_CHANNEL_ID!,

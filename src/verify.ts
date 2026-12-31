@@ -4,10 +4,12 @@
 //                        General Information > Interactions Endpoint URL). Checked with Cici's Public Key.
 //        "verify" button     -> Cici privately sends that person a personal sign-in link (15 minutes)
 //        "interests" menu    -> adds/removes the interest roles
+//        "meet:..." buttons    -> answering and scheduling a /meet poll (src/meet.ts)
 //        "projects" button/menu -> who works on which project (src/projects.ts)
 //        "github" button     -> joining the HamAppsDev GitHub org (src/github.ts)
 //        "Send to GitHub"     -> officers copy a /issue report to GitHub Issues (src/github-issues.ts)
 //        /commands           -> src/commands.ts (slow ones finish in src/followup.ts)
+//   GET  /meet?t=...     someone's sign-up grid for a /meet poll; POST /meet/save saves it (src/meet.ts)
 //   GET  /start?t=...    the personal link: sends the person to Google, Hamilton accounts only
 //   GET  /callback       Google sends them back here. If it's a real @hamilton.edu account:
 //                        gives the Member role, sets their server nickname to their real name,
@@ -21,11 +23,16 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda'
 import { quick, type CommandInteraction } from './commands'
 import { githubCallback, githubStart, joinButton } from './github'
 import { isIssueButton } from './github-issues'
+import { gridGet, gridSave, isMeetClick, meetClick, type MeetClick } from './meet'
 import { projectMenu, saveProjects, suggestProjects } from './projects'
 import { cfg, discord, DiscordError, params, seal, unseal } from './shared'
 import { esc, page, readCookie, redirect, type UrlEvent, type UrlResult } from './web'
 
 const lambda = new LambdaClient({})
+
+/** Starts the Followup Lambda in the background. */
+const runLater = (work: object) =>
+  lambda.send(new InvokeCommand({ FunctionName: cfg.followupFunction, InvocationType: 'Event', Payload: Buffer.from(JSON.stringify(work)) }))
 
 const LOGIN_DOMAIN = 'hamilton.edu'
 const COOKIE = 'cici_verify'
@@ -36,6 +43,12 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
   const path = event.rawPath.replace(/\/+$/, '') || '/'
   try {
     if (method === 'POST' && path === '/interactions') return await interactions(event)
+    if (method === 'GET' && path === '/meet') return await gridGet(event)
+    if (method === 'POST' && path === '/meet/save') {
+      const { result, followup } = await gridSave(event)
+      if (followup) await runLater(followup)
+      return result
+    }
     if (method === 'GET' && path === '/start') return await start(event)
     if (method === 'GET' && path === '/callback') return await callback(event)
     if (method === 'GET' && path === '/github/start') return await githubStart(event)
@@ -112,6 +125,12 @@ async function interactions(event: UrlEvent): Promise<UrlResult> {
     // Followup Lambda finish it.
     await lambda.send(new InvokeCommand({ FunctionName: cfg.followupFunction, InvocationType: 'Event', Payload: Buffer.from(raw) }))
     return json({ type: 5, data: { flags: 64 } })
+  }
+
+  if (isMeetClick(i.data?.custom_id)) {
+    const { response, followup } = await meetClick(i as unknown as MeetClick)
+    if (followup) await runLater(followup)
+    return json(response)
   }
 
   if (i.data?.custom_id === 'verify') {
