@@ -3,7 +3,8 @@
 //   POST /interactions   Discord sends button/menu clicks here (Developer Portal > Cici >
 //                        General Information > Interactions Endpoint URL). Checked with Cici's Public Key.
 //        "verify" button     -> Cici privately sends that person a personal sign-in link (15 minutes)
-//        "interests" menu    -> adds/removes the interest roles (and so the TEAMS channels)
+//        "interests" menu    -> adds/removes the interest roles
+//        "projects" button/menu -> who works on which project (src/projects.ts)
 //        "github" button     -> joining the HamAppsDev GitHub org (src/github.ts)
 //        "Send to GitHub"     -> officers copy a /issue report to GitHub Issues (src/github-issues.ts)
 //        /commands           -> src/commands.ts (slow ones finish in src/followup.ts)
@@ -20,6 +21,7 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda'
 import { quick, type CommandInteraction } from './commands'
 import { githubCallback, githubStart, joinButton } from './github'
 import { isIssueButton } from './github-issues'
+import { projectMenu, saveProjects, suggestProjects } from './projects'
 import { cfg, discord, DiscordError, params, seal, unseal } from './shared'
 import { esc, page, readCookie, redirect, type UrlEvent, type UrlResult } from './web'
 
@@ -67,7 +69,7 @@ function signatureOk(event: UrlEvent, rawBody: string): boolean {
 
 interface Interaction {
   type: number
-  data?: { custom_id?: string; values?: string[] }
+  data?: { custom_id?: string; values?: string[]; options?: { name: string; value: string; focused?: boolean }[] }
   member?: { user: { id: string }; roles: string[] }
 }
 
@@ -92,6 +94,12 @@ async function interactions(event: UrlEvent): Promise<UrlResult> {
     if (deferred)
       await lambda.send(new InvokeCommand({ FunctionName: cfg.followupFunction, InvocationType: 'Event', Payload: Buffer.from(raw) }))
     return json(response)
+  }
+  if (i.type === 4) {
+    // Suggestions while someone types a project name.
+    const typed = i.data?.options?.find((o) => o.focused)
+    const ok = typed?.name === 'project' && i.member?.roles.includes(cfg.memberRoleId)
+    return json({ type: 8, data: { choices: ok ? await suggestProjects(String(typed.value)) : [] } })
   }
   if (i.type !== 3 || !i.member) return privateReply('Cici only understands her buttons in the HamApps server.')
 
@@ -121,6 +129,19 @@ async function interactions(event: UrlEvent): Promise<UrlResult> {
     return privateReply(content, components)
   }
 
+  if (i.data?.custom_id === 'projects-edit') {
+    if (!verified) return privateReply('Verify first in ✅・verify, then you can join projects.')
+    const menu = await projectMenu(i.member.roles)
+    if (!menu) return privateReply('There are no projects yet. An officer can add one with `/project-add`.')
+    return privateReply("Tick everything you're working on. Untick what you're not.", menu)
+  }
+
+  if (i.data?.custom_id === 'projects') {
+    if (!verified) return privateReply('Verify first in ✅・verify, then you can join projects.')
+    const content = await saveProjects(userId, i.member.roles, i.data.values ?? [])
+    return json({ type: 7, data: { content, components: [], allowed_mentions: { parse: [] } } }) // replaces the private menu
+  }
+
   if (i.data?.custom_id === 'interests') {
     if (!verified) return privateReply('Verify first in ✅・verify, then you can pick your interests here.')
     const all = Object.keys(cfg.interests)
@@ -134,12 +155,13 @@ async function interactions(event: UrlEvent): Promise<UrlResult> {
     ])
     const now = picked.map(
       (r) =>
-        `${cfg.interests[r].label} → <#${cfg.interests[r].channelId}>` +
-        (r === cfg.devRoleId && cfg.joinGithubChannelId ? ` and <#${cfg.joinGithubChannelId}> (join our GitHub org)` : ''),
+        cfg.interests[r].label +
+        (cfg.interests[r].channelId ? ` → <#${cfg.interests[r].channelId}>` : '') +
+        (r === cfg.devRoleId && cfg.joinGithubChannelId ? ` → <#${cfg.joinGithubChannelId}> (join our GitHub org)` : ''),
     )
     return privateReply(
       now.length
-        ? `Saved! You'll now see:\n${now.join('\n')}\n\nWant to officially join a team? Talk to that team's lead.`
+        ? `Saved! Your interests:\n${now.join('\n')}\n\nWant to work on an app? Pick it in <#${cfg.boardChannelId}>.`
         : 'Saved. You have no interests picked right now; pick any time.',
     )
   }
@@ -263,7 +285,7 @@ async function callback(event: UrlEvent): Promise<UrlResult> {
     await discord('POST', `/channels/${cfg.welcomeChannelId}/messages`, {
       content:
         `Welcome to HamApps, <@${p.u}>! 🎉📦\n` +
-        `Next stop: head to <#${cfg.rolesChannelId}> and pick your interests to unlock team channels. ` +
+        `Next stop: head to <#${cfg.rolesChannelId}> and pick your interests, and see who's building what in <#${cfg.boardChannelId}>. ` +
         `Then say hi in <#${cfg.generalChannelId}>: who you are, your class year, and what you'd like to build.`,
       allowed_mentions: { users: [p.u] },
     })

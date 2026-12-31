@@ -4,6 +4,7 @@
 // The list of commands Discord shows is src/commands.json (registered by scripts/register-commands.mjs).
 
 import { sendToGithubButton } from './github-issues'
+import { addProject, projectCommand, removeProject } from './projects'
 import { cfg, discord, DiscordError, params } from './shared'
 
 export interface CommandInteraction {
@@ -23,7 +24,7 @@ export interface CommandInteraction {
   member: { user: { id: string; username: string; global_name?: string }; roles: string[]; nick?: string }
 }
 
-const opt = <T = string>(i: CommandInteraction, name: string) =>
+export const opt = <T = string>(i: CommandInteraction, name: string) =>
   i.data.options?.find((o) => o.name === name)?.value as T | undefined
 const who = (i: CommandInteraction) => i.member.nick || i.member.user.global_name || i.member.user.username
 
@@ -31,8 +32,8 @@ const GOLD = 0xe3c06f
 const NAVY = 0x102e64
 const reply = (data: object, ephemeral = false) => ({ type: 4, data: { allowed_mentions: { parse: [] }, ...data, ...(ephemeral ? { flags: 64 } : {}) } })
 const FORUM_COMMANDS = ['idea', 'issue', 'request', 'ask']
-const SLOW = new Set(['status', 'menu', 'officers', ...FORUM_COMMANDS, 'warn', 'dm', 'timeout', 'purge'])
-const PRIVATE = new Set(['officers', ...FORUM_COMMANDS, 'warn', 'dm', 'timeout', 'purge'])
+const SLOW = new Set(['project', 'project-add', 'project-remove', 'status', 'menu', 'officers', ...FORUM_COMMANDS, 'warn', 'dm', 'timeout', 'purge'])
+const PRIVATE = new Set(['project', 'project-add', 'project-remove', 'officers', ...FORUM_COMMANDS, 'warn', 'dm', 'timeout', 'purge'])
 
 export const LINKS = [
   ['🌐 hamapps.dev', 'https://hamapps.dev'],
@@ -47,17 +48,18 @@ export const HELP = [
   '`/help` this list · `/links` our apps and links · `/officers` who to ask',
   '`/status` are our apps up? · `/menu` today\'s dining menu',
   '`/poll` quick poll',
+  '`/project` join or leave a project (everyone is listed in 📌・whos-on-what)',
   '',
   '**Post something** (Cici files it in the right place, you discuss in the thread)',
   '`/idea` app idea or feature → 💡・ideas',
   '`/issue` something broken → 🐛・issues',
-  '`/request` ask us to build something → 📨・requests',
+  '`/request` ask us to build something → 💡・ideas',
   '`/ask` a question → ❓・help',
   '',
   '**@Cici** ask me anything about HamApps (20 a day each)',
-  '🎵 join **Lofi Lounge** and I\'ll play music',
   '',
   '**Officers**',
+  '`/project-add` · `/project-remove` change the project list',
   '`/warn` · `/dm` · `/timeout` · `/purge` (all logged in #mod-log)',
 ].join('\n')
 
@@ -115,6 +117,12 @@ export async function slow(i: CommandInteraction): Promise<void> {
 
 async function run(i: CommandInteraction): Promise<object> {
   switch (i.data.name) {
+    case 'project':
+      return projectCommand(i)
+    case 'project-add':
+      return addProject(i)
+    case 'project-remove':
+      return removeProject(i)
     case 'status':
       return status()
     case 'menu':
@@ -241,11 +249,11 @@ function forumMessage(i: CommandInteraction): { title: string; tag?: string; emb
       }
     }
     case 'request': {
-      const from = opt(i, 'from')
+      const from = { student: 'Students', faculty: 'Faculty', office: 'A college office' }[opt(i, 'from') ?? '']
       return {
         title: opt(i, 'title')!,
-        tag: from,
-        embed: { color: NAVY, title: `📨 ${opt(i, 'title')}`, description: opt(i, 'details'), footer: by },
+        tag: 'new',
+        embed: { color: NAVY, title: `📨 ${opt(i, 'title')}`, description: opt(i, 'details'), fields: from ? [{ name: 'For', value: from, inline: true }] : [], footer: by },
         reactions: [],
         done: 'Your request is in. Officers will reply in the thread',
       }

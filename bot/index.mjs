@@ -42,16 +42,16 @@ const ID = {
   welcome: '1574902389339725874',
   roles: '1575709072731410554',
   general: '1574132642969034782',
-  events: '1575709081593970719',
   help: '1575787393078923278', // ❓・help forum
   ideas: '1575787389266428034', // 💡・ideas forum
   issues: '1575787390788829214', // 🐛・issues forum
-  statApps: '1575787394412843112', // locked voice channel used as a live "Apps: all up" sign
-  statMembers: '1575787396593754143', // locked voice channel used as a live "Members: N" sign
+  board: '1587972520768970833', // 📌・whos-on-what
   leadership: '1575709098803077254',
   modLog: '1575763408823918672',
   lofi: '1575763409662640191',
 }
+const PROJECTS_CATEGORY = '1575699564789370932' // ➤ Projects
+const PROJECT_PREFIX = 'Project: ' // every role named like this is a project (same in src/projects.ts)
 const JOIN_URL = 'https://discord.gg/q3nxWrMpXd'
 const AI_DAILY_LIMIT = 20
 const RAID_JOINS = 5
@@ -119,12 +119,11 @@ client.once(Events.ClientReady, async (c) => {
   rotateStatus()
   setInterval(rotateStatus, 10 * 60_000)
   const guild = c.guilds.cache.get(ID.guild)
-  await guild?.members.fetch().catch((e) => log('member fetch failed', e.message))
+  // Draw the board only from a full member list, or it would show people as missing.
+  await guild?.members.fetch().then(drawBoard).catch((e) => log('member fetch failed', e.message))
   setInterval(checkUnverified, 60_000)
   checkUnverified()
   setInterval(eventReminders, 5 * 60_000)
-  setInterval(updateStats, 10 * 60_000)
-  updateStats()
   eventReminders()
   syncLofi()
 })
@@ -235,17 +234,18 @@ client.on(Events.GuildMemberUpdate, async (before, after) => {
     after
       .send(
         `You're verified! 🎉 Quick tour:\n` +
-          `• <#${ID.roles}>: pick your interests to unlock team channels\n` +
+          `• <#${ID.roles}>: pick your interests\n` +
+          `• <#${ID.board}>: see who's working on what, and join a project\n` +
           `• <#${ID.general}>: say hi and chat\n` +
-          `• <#${ID.events}>: meetings and events\n` +
           `• Got an idea, found a bug, or need help? Use \`/idea\`, \`/issue\` or \`/ask\` and I'll post it in the right place.\n` +
           `• Our website: https://hamapps.dev\n` +
           `Type \`/help\` for all my commands, or @ me with any question. 📦`,
       )
       .catch(() => {})
   }
-  // Interest roles change often and aren't worth logging.
-  const interest = (r) => /Development|Design|Product|Marketing|Community/.test(r.name)
+  if ([...added.values(), ...removed.values()].some(isProject) || before.partial) boardSoon()
+  // Interest and project roles change often and aren't worth logging.
+  const interest = (r) => isProject(r) || /Development|Design|Product|Marketing|Community/.test(r.name)
   const a = [...added.values()].filter((r) => !interest(r))
   const r = [...removed.values()].filter((x) => !interest(x))
   if (a.length || r.length)
@@ -256,6 +256,7 @@ client.on(Events.GuildMemberUpdate, async (before, after) => {
 client.on(Events.GuildMemberRemove, async (m) => {
   if (m.guild.id !== ID.guild || m.user.bot) return
   reminded.delete(m.id)
+  boardSoon()
   let how = 'left'
   try {
     const logs = await m.guild.fetchAuditLogs({ type: AuditLogEvent.MemberKick, limit: 3 })
@@ -290,11 +291,12 @@ You chat in the HamApps Discord server, the student software club at Hamilton Co
 About HamApps:
 - Student-run club that builds free apps for the Hamilton community, and handles hosting, costs and promotion.
 - Apps: HamEats (https://hameats.app, dining hall menus and favorites alerts), Hamilton Scheduler (https://scheduler.hamapps.dev, plan classes), website https://hamapps.dev, code at https://github.com/HamAppsDev.
-- Teams: Development, Design, Product, Marketing. Members pick interests in 🎭・roles; there's also a 🤝 Community interest for people who just want to hang out and be part of the club (no team). Picking Development also unlocks 🐙・join-github, where a Join GitHub button adds them to the HamAppsDev GitHub org.
+- Interests: Development, Design, Product, Marketing. Members pick them in 🎭・roles; there's also a 🤝 Community interest for people who just want to hang out and be part of the club (no team). Picking Development also unlocks 🐙・join-github, where a Join GitHub button adds them to the HamAppsDev GitHub org.
 - New members verify with their @hamilton.edu Google account through the Verify button in ✅・verify; Cici then welcomes them in 👋・welcome (read-only) and points them to 🎭・roles.
-- Channels: 💬・general (chat and introductions), 📅・events (meetings and events), 🎲・off-topic, team channels unlocked by roles.
-- Members can't post directly in the ➤ Submit forums; they use commands and Cici files them: /idea -> 💡・ideas, /issue (bug in an app, can attach a screenshot) -> 🐛・issues, /request (ask the club to build something) -> 📨・requests, /ask (question) -> ❓・help. Then everyone replies in the post's thread.
-- Other commands: /help, /links, /officers, /status, /menu, /poll. Officers: /warn, /dm, /timeout, /purge.
+- Channels: 💬・general (chat and introductions), 📢・announcements (officer news), 🎲・off-topic, and one channel per project under ➤ Projects.
+- Projects: 📌・whos-on-what lists every current project and who works on it (check there, the list changes). People click Edit my projects there or use /project to join or leave. Officers add and remove projects with /project-add and /project-remove.
+- Members can't post directly in the ➤ Submit forums; they use commands and Cici files them: /idea -> 💡・ideas, /issue (bug in an app, can attach a screenshot) -> 🐛・issues, /request (ask the club to build something) -> 💡・ideas, /ask (question) -> ❓・help. Then everyone replies in the post's thread.
+- Other commands: /help, /links, /officers, /status, /menu, /poll, /project. Officers: /warn, /dm, /timeout, /purge.
 
 How to reply:
 - Friendly, upbeat and short: usually 1 to 4 sentences, Discord markdown, an occasional 📦 or 🐱. Never over 1500 characters.
@@ -376,7 +378,7 @@ async function eventReminders() {
       // Runs every 5 minutes, so each event lands in this window exactly once.
       if (until > 55 * 60_000 && until <= 60 * 60_000 && !announced.has(e.id)) {
         announced.add(e.id)
-        await channel(ID.events)?.send({
+        await channel(ID.general)?.send({
           content: `⏰ **${e.name}** starts <t:${Math.floor(e.scheduledStartTimestamp / 1000)}:R>${e.channel ? ` in ${e.channel}` : e.entityMetadata?.location ? ` at ${e.entityMetadata.location}` : ''}! ${e.url}`,
           allowedMentions: noPings,
         })
@@ -388,32 +390,55 @@ async function eventReminders() {
   }
 }
 
-// ---------- Live stat channels ----------
-// Two locked voice channels whose names are the sign. Discord allows only 2 renames per channel per 10 minutes,
-// so this runs every 10 minutes and renames only when the text actually changed.
-const SITES = ['https://hamapps.dev', 'https://scheduler.hamapps.dev', 'https://hameats.app', 'https://verify.hamapps.dev/interactions']
-async function updateStats() {
-  const guild = client.guilds.cache.get(ID.guild)
-  if (!guild) return
-  const down = (
-    await Promise.all(
-      SITES.map((u) =>
-        fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(8000) })
-          .then((r) => r.status >= 500)
-          .catch(() => true),
-      ),
-    )
-  ).filter(Boolean).length
-  const members = guild.members.cache.filter((m) => !m.user.bot && m.roles.cache.has(ID.member)).size
-  const want = {
-    [ID.statApps]: down ? `🔴 Apps: ${down} down` : '🟢 Apps: all up',
-    [ID.statMembers]: `👥 Members: ${members}`,
+// ---------- 📌 Who's on what: the project board ----------
+// One message in 📌・whos-on-what. Every "Project: ..." role is a project, and whoever holds it works on it. Button
+// clicks and commands (src/projects.ts), officers editing roles by hand and people leaving all end up here, so the
+// board can't disagree with the roles. A channel in ➤ Projects with the same name as a project is linked.
+const isProject = (role) => role.name.startsWith(PROJECT_PREFIX) && !role.managed
+const slug = (s) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+function boardMessage(guild) {
+  const projects = [...guild.roles.cache.filter(isProject).values()].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1)).slice(0, 25)
+  const rooms = guild.channels.cache.filter((c) => c.parentId === PROJECTS_CATEGORY && c.id !== ID.board)
+  const embed = new EmbedBuilder()
+    .setColor(0xe3c06f)
+    .setTitle("📌 Who's working on what")
+    .setDescription(projects.length ? 'Click **Edit my projects** to add or remove yourself, or use `/project`.' : 'No projects yet. Officers can add one with `/project-add`.')
+  // Discord allows 6000 characters in the whole message, so list fewer people per project when there are many projects.
+  const most = Math.min(40, Math.floor((5500 - projects.length * 140) / (projects.length * 24 || 1)))
+  for (const p of projects) {
+    const name = p.name.slice(PROJECT_PREFIX.length)
+    const people = guild.members.cache.filter((m) => !m.user.bot && m.roles.cache.has(p.id)).map((m) => `<@${m.id}>`)
+    const shown = people.slice(0, most).join(' ') + (people.length > most ? ` and ${people.length - most} more` : '')
+    const room = rooms.find((c) => slug(c.name) === slug(name))
+    embed.addFields({ name: `${name} (${people.length})`, value: `${shown || '*Nobody yet*'}${room ? `\n<#${room.id}>` : ''}` })
   }
-  for (const [id, name] of Object.entries(want)) {
-    const ch = channel(id)
-    if (ch && ch.name !== name) await ch.setName(name).catch((e) => log('stat rename failed', e.message))
+  return { embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'projects-edit', label: 'Edit my projects' }] }], allowedMentions: noPings }
+}
+async function drawBoard() {
+  const guild = client.guilds.cache.get(ID.guild)
+  const ch = channel(ID.board)
+  if (!guild || !ch) return
+  try {
+    const mine = (await ch.messages.fetch({ limit: 20 })).find((m) => m.author.id === client.user.id)
+    if (mine) await mine.edit(boardMessage(guild))
+    else await ch.send(boardMessage(guild))
+  } catch (e) {
+    log('board failed', e.message)
   }
 }
+let boardTimer
+/** Redraw soon; several role changes in a row become one edit. */
+function boardSoon() {
+  clearTimeout(boardTimer)
+  boardTimer = setTimeout(drawBoard, 1500)
+}
+client.on(Events.GuildRoleCreate, (r) => isProject(r) && boardSoon())
+client.on(Events.GuildRoleDelete, (r) => isProject(r) && boardSoon())
+client.on(Events.GuildRoleUpdate, (a, b) => (isProject(a) || isProject(b)) && a.name !== b.name && boardSoon())
+const inProjects = (c) => c.parentId === PROJECTS_CATEGORY
+client.on(Events.ChannelCreate, (c) => inProjects(c) && boardSoon())
+client.on(Events.ChannelDelete, (c) => inProjects(c) && boardSoon())
+client.on(Events.ChannelUpdate, (a, b) => (inProjects(a) || inProjects(b)) && (a.name !== b.name || a.parentId !== b.parentId) && boardSoon())
 
 // ---------- 🎵 Lofi Lounge ----------
 const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } })

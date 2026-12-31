@@ -46,12 +46,13 @@ export default $config({
       DISCORD_GUILD_ID: '1454213555321704727',
       DISCORD_MEMBER_ROLE_ID: '1575706930444369930',
       DISCORD_INTEREST_ROLES: JSON.stringify({
-        '1575709056142807151': { label: '💻 Development', channelId: '1575709088333959179' },
-        '1575709057128341555': { label: '🎨 Design', channelId: '1575709089839972534' },
-        '1575709058902655108': { label: '📋 Product', channelId: '1575709092935106630' },
-        '1575709059603234869': { label: '📣 Marketing', channelId: '1575709094088675441' },
+        '1575709056142807151': { label: '💻 Development' },
+        '1575709057128341555': { label: '🎨 Design' },
+        '1575709058902655108': { label: '📋 Product' },
+        '1575709059603234869': { label: '📣 Marketing' },
         '1576034063481966802': { label: '🤝 Community', channelId: '1574132642969034782' }, // just here to hang out -> 💬・general
       }),
+      DISCORD_BOARD_CHANNEL_ID: '1587972520768970833', // 📌・whos-on-what
       DISCORD_GENERAL_CHANNEL_ID: '1574132642969034782',
       DISCORD_ROLES_CHANNEL_ID: '1575709072731410554',
       DISCORD_WELCOME_CHANNEL_ID: '1576497638440837241', // 👋・welcome (read-only for members)
@@ -72,7 +73,8 @@ export default $config({
       DISCORD_FORUMS: JSON.stringify({
         idea: { id: '1575787389266428034', tags: { scheduler: '1575787389266428035', hameats: '1575787389266428036', homepage: '1575787389266428037', cici: '1575787389266428038', new: '1575787389266428039' } },
         issue: { id: '1575787390788829214', tags: { scheduler: '1575787390788829215', hameats: '1575787390788829216', homepage: '1575787390788829217', cici: '1575787390788829218' } },
-        request: { id: '1575787392005185566', tags: { student: '1575787392005185567', faculty: '1575787392005185568', office: '1575787392005185569' } },
+        // 📨・requests is gone, so /request posts in 💡・ideas with its "New app" tag.
+        request: { id: '1575787389266428034', tags: { new: '1575787389266428039' } },
         ask: { id: '1575787393078923278', tags: { code: '1575787393078923279', setup: '1575787393078923280', other: '1575787393078923281' } },
       }),
     }

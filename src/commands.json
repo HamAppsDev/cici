@@ -119,6 +119,41 @@
     ]
   },
   {
+    "name": "project",
+    "description": "Join or leave a project (see everyone in 📌・whos-on-what)",
+    "type": 1,
+    "options": [
+      {
+        "type": 3,
+        "name": "project",
+        "description": "Which project",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "action",
+        "description": "Join or leave",
+        "required": true,
+        "choices": [
+          {
+            "name": "Join",
+            "value": "join"
+          },
+          {
+            "name": "Leave",
+            "value": "leave"
+          }
+        ]
+      },
+      {
+        "type": 6,
+        "name": "member",
+        "description": "Officers only: change someone else"
+      }
+    ]
+  },
+  {
     "name": "idea",
     "description": "Pitch an app idea or feature in 💡・ideas for everyone to vote on",
     "type": 1,
@@ -206,7 +241,7 @@
   },
   {
     "name": "request",
-    "description": "Ask HamApps to build or take over something (posts in 📨・requests)",
+    "description": "Ask HamApps to build or take over something (posts in 💡・ideas)",
     "type": 1,
     "options": [
       {
@@ -279,6 +314,36 @@
         "type": 11,
         "name": "screenshot",
         "description": "A screenshot (optional)"
+      }
+    ]
+  },
+  {
+    "name": "project-add",
+    "description": "Officers: add a project to 📌・whos-on-what",
+    "type": 1,
+    "default_member_permissions": "1099511627776",
+    "options": [
+      {
+        "type": 3,
+        "name": "name",
+        "description": "What to call it (an emoji at the start is fine)",
+        "required": true,
+        "max_length": 60
+      }
+    ]
+  },
+  {
+    "name": "project-remove",
+    "description": "Officers: take a project off 📌・whos-on-what (its channel stays)",
+    "type": 1,
+    "default_member_permissions": "1099511627776",
+    "options": [
+      {
+        "type": 3,
+        "name": "project",
+        "description": "Which project",
+        "required": true,
+        "autocomplete": true
       }
     ]
   },

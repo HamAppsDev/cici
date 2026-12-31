@@ -13,16 +13,16 @@ Commands are defined in `src/commands.json` and handled in `src/commands.ts`.
 | `/status` | Whether hamapps.dev, the Scheduler, HamEats and Cici's verify page are up |
 | `/menu [hall] [meal]` | Today's dining menu (Commons or McEwen), from the same source as HamEats. Defaults to the next meal |
 | `/poll question option1 option2 … [hours] [multiple]` | A Discord poll with up to 5 answers, open 1 to 168 hours (default 24) |
+| `/project project action [member]` | Joins or leaves a project. Everyone is listed in **📌・whos-on-what**, where the **Edit my projects** button does the same. Only officers can change someone else |
 | `/idea idea [app]` | Posts your idea in **💡・ideas** (forum), tagged by app or "New app", with 👍/👎 for voting |
 | `/issue app problem [steps] [screenshot]` | Reports a bug in **🐛・issues**, tagged by app (Scheduler, HamEats, hamapps.dev, Cici). Others ➕ if it happens to them too |
-| `/request title details [from]` | Asks the club to build or take over something, in **📨・requests**, tagged Student / Faculty / Office |
+| `/request title details [from]` | Asks the club to build or take over something, in **💡・ideas** |
 | `/ask question [topic] [screenshot]` | Opens your own question thread in **❓・help**, tagged Code / Setup / Other |
 | **@Cici** *message* | Cici answers in character with AI (Claude). 20 questions per person per day |
-| Join **🎵 Lofi Lounge** | Cici joins and plays music while anyone is there (needs `/cici/LOFI_STREAM_URL`, see README) |
 
 ### How the ➤ Submit forums work
 
-Members can read and reply in 💡・ideas, 🐛・issues, 📨・requests and ❓・help, but can't start posts there: Cici does that from the commands above, so every post has the same shape and a tag. The person who used the command is added to the thread so they see replies. Officers can post directly and set the status tags only officers can use: **Planned / Shipped** (ideas), **Confirmed / Fixed / Won't fix** (issues), **Accepted / Declined** (requests). Officers also mark answered questions **Solved**.
+Members can read and reply in 💡・ideas, 🐛・issues and ❓・help, but can't start posts there: Cici does that from the commands above, so every post has the same shape and a tag. The person who used the command is added to the thread so they see replies. Officers can post directly and set the status tags only officers can use: **Planned / Shipped** (ideas), **Confirmed / Fixed / Won't fix** (issues). Officers also mark answered questions **Solved**.
 
 ## Officers only
 
@@ -30,6 +30,8 @@ Discord hides these from people without the matching permission. Everything is l
 
 | Command | What it does |
 | --- | --- |
+| `/project-add name` | Adds a project to **📌・whos-on-what**. It doesn't need a GitHub repo or a channel |
+| `/project-remove project` | Takes a project off the list. Its channel stays, and who was on it is saved in #mod-log |
 | `/warn member reason` | DMs the member a warning from Cici |
 | `/dm member message` | Sends the member a private message from Cici, signed with the officer's name. Tells you if their DMs are closed |
 | `/timeout member minutes reason` | Mutes the member for 1 minute to 7 days |
@@ -47,8 +49,8 @@ Discord hides these from people without the matching permission. Everything is l
 | Someone verifies | Member role, real-name nickname, welcome in 💬・general, tour DM, greeting in ✅・verify cleaned up |
 | A member leaves | Notice in #leadership |
 | Messages deleted or edited, kicks, bans, role changes | Logged in #mod-log |
-| A scheduled Discord event is 1 hour away | Reminder in 📅・events |
-| Every 10 minutes | Updates the locked **🟢 Apps: all up** and **👥 Members: N** channels in ➤ Start Here |
+| A scheduled Discord event is 1 hour away | Reminder in 💬・general |
+| Someone joins or leaves a project, or an officer changes the list | Redraws the board in 📌・whos-on-what |
 | Always | Online, with a rotating status |
 
 ## Discord's own protections (AutoMod, set up in Server Settings → AutoMod)

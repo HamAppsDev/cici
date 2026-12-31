@@ -11,16 +11,24 @@ Cici has two halves on AWS (us-east-2). If the always-on half goes down, verific
 | `src/verify.ts` | Lambda at https://verify.hamapps.dev | The **Verify** button, Hamilton Google sign-in, the interest menu, and all `/commands` (Discord sends every click and command here) |
 | `src/commands.ts`, `src/commands.json` | same Lambda | The `/commands`. Slow ones reply "thinking…" and are finished by the **Followup** Lambda (`src/followup.ts`) |
 | `src/cleanup.ts` | Lambda, every 5 minutes | Backup kick: people who joined after go-live and still aren't verified after 25 hours (the bot normally kicks at 24) |
-| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, live stat channels, private DM greeting, 12-hour reminder and 24-hour kick for unverified joiners, tour DM, mod log, raid alert, @Cici AI replies (Claude), event reminders, Lofi Lounge |
+| `bot/index.mjs` | EC2 instance `cici-live` (t4g.nano, always on) | Online status, the 📌・whos-on-what project board, private DM greeting, 12-hour reminder and 24-hour kick for unverified joiners, tour DM, mod log, raid alert, @Cici AI replies (Claude), event reminders |
 
 ### Verification
 
-New members join with the permanent invite (https://discord.gg/q3nxWrMpXd) and can only see ✅・verify (formerly #welcome), 📖・rules and the stat channels until they verify:
+New members join with the permanent invite (https://discord.gg/q3nxWrMpXd) and can only see ✅・verify (formerly #welcome) and 📖・rules until they verify:
 
 1. They click **Verify** in ✅・verify. Cici privately replies with a personal 15-minute link.
 2. The link signs them in with Google. Only Hamilton accounts (`hd` = `hamilton.edu`) pass.
 3. They get the **Member** role, their server nickname becomes their real name, and Cici welcomes them in #welcome and points them to #roles.
 4. In 🎭・roles, Cici's menu gives interest roles (💻 Development, 🎨 Design, 📋 Product, 📣 Marketing, 🤝 Community for people who just want to hang out).
+
+### Who's working on what
+
+There's no list in the code: every role named `Project: …` is a project, and holding the role is the only record of who works on it. A project doesn't need a repo or a channel; if a channel in ➤ Projects has the same name (ignoring emoji and punctuation), the board links to it.
+
+- Everyone: **Edit my projects** in 📌・whos-on-what, or `/project` (`src/projects.ts`).
+- Officers: `/project-add` and `/project-remove` (up to 25 projects). Creating, renaming or deleting a `Project: …` role by hand works too.
+- `bot/index.mjs` redraws the board whenever any of this changes.
 
 ### Bug reports to GitHub Issues
 
@@ -90,4 +98,4 @@ npm install
 - Discord Developer Portal → Cici → General Information → **Interactions Endpoint URL** = `https://verify.hamapps.dev/interactions`. Bot → **Server Members Intent**, **Message Content Intent** and **Presence Intent** on.
 - Google Cloud → OAuth client "HamApps Discord verify" → redirect URI `https://verify.hamapps.dev/callback`.
 - GitHub → HamAppsDev → Settings → Developer settings → GitHub Apps → **Cici**: only permission Organization → Members (read and write), installed on HamAppsDev only, callback URL `https://verify.hamapps.dev/github/callback`, webhook off. Its client ID is `GITHUB_APP_CLIENT_ID` in `sst.config.ts`.
-- Discord Server Settings → Roles: Cici must stay above Officer, Member and the interest roles.
+- Discord Server Settings → Roles: Cici must stay above Officer, Member, the interest roles and the project roles.

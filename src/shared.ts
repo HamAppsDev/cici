@@ -39,8 +39,9 @@ export async function params(): Promise<Record<string, string>> {
 export const cfg = {
   guildId: process.env.DISCORD_GUILD_ID!,
   memberRoleId: process.env.DISCORD_MEMBER_ROLE_ID!,
-  /** role id -> channel shown to people with that role */
-  interests: JSON.parse(process.env.DISCORD_INTEREST_ROLES ?? '{}') as Record<string, { label: string; channelId: string }>,
+  /** role id -> label, and the channel to point people with that role to (if any) */
+  interests: JSON.parse(process.env.DISCORD_INTEREST_ROLES ?? '{}') as Record<string, { label: string; channelId?: string }>,
+  boardChannelId: process.env.DISCORD_BOARD_CHANNEL_ID ?? '',
   generalChannelId: process.env.DISCORD_GENERAL_CHANNEL_ID!,
   welcomeChannelId: process.env.DISCORD_WELCOME_CHANNEL_ID!,
   rolesChannelId: process.env.DISCORD_ROLES_CHANNEL_ID!,
