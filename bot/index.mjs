@@ -50,7 +50,6 @@ const ID = {
   modLog: '1575763408823918672',
   lofi: '1575763409662640191',
 }
-const PROJECTS_CATEGORY = '1575699564789370932' // ➤ Projects
 const PROJECT_PREFIX = 'Project: ' // every role named like this is a project (same in src/projects.ts)
 const JOIN_URL = 'https://discord.gg/q3nxWrMpXd'
 const AI_DAILY_LIMIT = 20
@@ -393,15 +392,13 @@ async function eventReminders() {
 // ---------- 📌 Who's on what: the project board ----------
 // One message in 📌・whos-on-what. Every "Project: ..." role is a project, and whoever holds it works on it. Button
 // clicks and commands (src/projects.ts), officers editing roles by hand and people leaving all end up here, so the
-// board can't disagree with the roles. A channel in ➤ Projects with the same name as a project is linked.
+// board can't disagree with the roles.
 const isProject = (role) => role.name.startsWith(PROJECT_PREFIX) && !role.managed
-const slug = (s) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 function boardMessage(guild) {
   const projects = [...guild.roles.cache.filter(isProject).values()].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1)).slice(0, 25)
-  const rooms = guild.channels.cache.filter((c) => c.parentId === PROJECTS_CATEGORY && c.id !== ID.board)
   const embed = new EmbedBuilder()
     .setColor(0xe3c06f)
-    .setTitle("📌 Who's working on what")
+    .setTitle("Who's working on what")
     .setDescription(projects.length ? 'Click **Edit my projects** to add or remove yourself, or use `/project`.' : 'No projects yet. Officers can add one with `/project-add`.')
   // Discord allows 6000 characters in the whole message, so list fewer people per project when there are many projects.
   const most = Math.min(40, Math.floor((5500 - projects.length * 140) / (projects.length * 24 || 1)))
@@ -409,8 +406,7 @@ function boardMessage(guild) {
     const name = p.name.slice(PROJECT_PREFIX.length)
     const people = guild.members.cache.filter((m) => !m.user.bot && m.roles.cache.has(p.id)).map((m) => `<@${m.id}>`)
     const shown = people.slice(0, most).join(' ') + (people.length > most ? ` and ${people.length - most} more` : '')
-    const room = rooms.find((c) => slug(c.name) === slug(name))
-    embed.addFields({ name: `${name} (${people.length})`, value: `${shown || '*Nobody yet*'}${room ? `\n<#${room.id}>` : ''}` })
+    embed.addFields({ name: `${name} (${people.length})`, value: shown || '*Nobody yet*' })
   }
   return { embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'projects-edit', label: 'Edit my projects' }] }], allowedMentions: noPings }
 }
@@ -435,10 +431,6 @@ function boardSoon() {
 client.on(Events.GuildRoleCreate, (r) => isProject(r) && boardSoon())
 client.on(Events.GuildRoleDelete, (r) => isProject(r) && boardSoon())
 client.on(Events.GuildRoleUpdate, (a, b) => (isProject(a) || isProject(b)) && a.name !== b.name && boardSoon())
-const inProjects = (c) => c.parentId === PROJECTS_CATEGORY
-client.on(Events.ChannelCreate, (c) => inProjects(c) && boardSoon())
-client.on(Events.ChannelDelete, (c) => inProjects(c) && boardSoon())
-client.on(Events.ChannelUpdate, (a, b) => (inProjects(a) || inProjects(b)) && (a.name !== b.name || a.parentId !== b.parentId) && boardSoon())
 
 // ---------- 🎵 Lofi Lounge ----------
 const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } })

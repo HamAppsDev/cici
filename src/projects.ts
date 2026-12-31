@@ -77,7 +77,7 @@ export async function projectCommand(i: CommandInteraction): Promise<object> {
 /** /project-add name (officers) */
 export async function addProject(i: CommandInteraction): Promise<object> {
   if (!isOfficer(i)) return { content: 'Only officers can add projects.' }
-  const name = opt(i, 'name')!.replace(/[@<>`*_~|\\\n]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)
+  const name = opt(i, 'name')!.replace(/\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3@<>`*_~|\\\n]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60)
   if (!slug(name)) return { content: 'Give the project a name with letters or numbers in it.' }
   const all = await projects()
   const same = find(all, name)

@@ -60,12 +60,13 @@ D.rows.forEach((r,n)=>{const tr=el('tr','',$('body'));const b=el('button',r,el('
   D.days.forEach((d)=>{const c=el('button','',el('td','',tr)),s=d.slots[n];if(s===null){c.disabled=true;c.setAttribute('aria-label','Passed');return}c.dataset.s=s;c.dataset.name=d.week+' '+d.date+', '+r;cells.set(s,c)})});
 function all(slots){if(view!=='mine')return;slots=slots.filter((s)=>s!==null);const on=!slots.every((s)=>mine.has(s));slots.forEach((s)=>on?mine.add(s):mine.delete(s));draw();soon()}
 const free=(s)=>[...(mine.has(s)?['You']:[]),...D.others.filter((o)=>o.free.includes(s)).map((o)=>o.name)];
+const none=D.others.filter((o)=>!o.free.length).map((o)=>o.name);
 function draw(){
   const total=D.others.length+(mine.size?1:0);
   for(const [s,c] of cells){const n=free(s).length;c.classList.remove('pick');
     if(view==='mine'){c.style.cssText='';c.textContent=mine.has(s)?'✓':'';c.setAttribute('aria-pressed',mine.has(s));c.setAttribute('aria-label',c.dataset.name)}
     else{const p=total?n/total:0;c.removeAttribute('aria-pressed');c.textContent=n||'';c.style.background=n?'rgba(46,125,79,'+(.15+.85*p)+')':'#fff';c.style.color=p>.5?'#fff':'#102e64';c.setAttribute('aria-label',c.dataset.name+': '+n+' free')}}
-  $('hint').textContent=view==='mine'?"Tap every time you're free, or drag with a mouse. Tap a day or a time to fill the whole line.":total?'Darker means more people are free ('+total+' answered). Tap a square to see who.':'Nobody has answered yet.';
+  $('hint').textContent=view==='mine'?"Tap every time you're free, or drag with a mouse. Tap a day or a time to fill the whole line.":total?'Darker means more people are free ('+total+' answered). Tap a square to see who.'+(none.length?' No times work for: '+none.join(', ')+'.':''):'Nobody has answered yet.';
   $('clear').hidden=view!=='mine'}
 function show(v){view=v;$('t-mine').setAttribute('aria-selected',v==='mine');$('t-all').setAttribute('aria-selected',v==='all');draw()}
 $('t-mine').onclick=()=>show('mine');$('t-all').onclick=()=>show('all');

@@ -2,7 +2,8 @@
 //   1. /meet privately asks which days to use (next two weeks), then posts the poll.
 //   2. "Add my availability" gives each person their own link to a sign-up grid (src/meet-page.ts).
 //   3. The poll shows the best times, who can't make each one, and (for a project) who hasn't answered.
-//   4. The organizer or an officer clicks "Schedule it" and picks a time; Cici makes the Discord event.
+//   4. For the organizer and officers, the same button also privately offers "Pick the final time"; Cici makes
+//      the Discord event.
 //      The always-on bot then posts its usual reminder an hour before.
 // Clicks are answered in src/verify.ts within Discord's 3 seconds; posting, redrawing and making the event happen
 // in the Followup Lambda. Answers live in the Meets table, one item per person so people answering at the same
@@ -41,6 +42,7 @@ export interface Meta {
   expire: number
   channelId?: string
   messageId?: string
+  /** 'closed' is only on polls from before the Close button was removed */
   status?: 'closed' | 'scheduled'
   time?: number
   eventUrl?: string
@@ -71,7 +73,7 @@ export interface MeetClick {
   member: { user: { id: string; username?: string; global_name?: string }; roles: string[]; nick?: string }
 }
 
-// ---------- Times (always Hamilton time; the poll itself shows each reader their own) ----------
+// ---------- Times (always Eastern, for everyone, and labeled EST or EDT) ----------
 const parts = (ms: number) =>
   Object.fromEntries(
     new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
@@ -89,6 +91,10 @@ export function campusTime(y: number, m: number, d: number, minutes: number): nu
   return t / 1000
 }
 const clock = (s: number) => new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', minute: '2-digit' }).format(s * 1000)
+/** "EST" or "EDT", whichever applies on that date. */
+const zone = (s: number) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: ZONE, timeZoneName: 'short' }).formatToParts(s * 1000).find((p) => p.type === 'timeZoneName')!.value
+const full = (s: number) => `${dayName(s)}, ${clock(s)} ${zone(s)}`
 const dayName = (s: number) => new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'short', month: 'short', day: 'numeric' }).format(s * 1000)
 
 /** Hours and length from the command, or what's wrong with them. */
@@ -152,29 +158,32 @@ const minutes = (n: number) => (n % 60 ? (n > 60 ? `${Math.floor(n / 60)} h ${n 
 export function pollMessage(id: string, meta: Meta, answers: Answer[], now = Date.now()) {
   const lines = [`${minutes(meta.length)}${meta.project ? ` · ${meta.project}` : ''}${meta.place ? ` · ${meta.place}` : ''} · asked by <@${meta.organizer}>`]
   const fields: { name: string; value: string }[] = []
-  if (meta.status === 'scheduled') lines.push('', `✅ **Scheduled for <t:${meta.time}:F>** (<t:${meta.time}:R>)`, meta.eventUrl ?? '')
+  if (meta.status === 'scheduled') lines.push('', `**Scheduled for ${full(meta.time!)}** (<t:${meta.time}:R>)`, meta.eventUrl ?? '')
   else {
-    if (meta.status === 'closed') lines.push('', '🔒 This poll is closed.')
-    else lines.push('', "Click **Add my availability** and mark every time you're free.")
+    if (meta.status === 'closed') lines.push('', 'This poll is closed.')
+    else lines.push('', "Click **Add my availability** and mark every time you're free.", `All times are Eastern (${zone(meta.days[0][0])}). <@${meta.organizer}> picks the final time.`)
     const best = rank(meta, answers, now).slice(0, 3)
     if (best.length)
       fields.push({
         name: 'Best times so far',
         value: best
-          .map((b, n) => `${['🥇', '🥈', '🥉'][n]} <t:${b.time}:F>: **${b.free.length} of ${answers.length}** free${b.missing.length ? `, missing ${people(b.missing, 5)}` : ''}`)
+          .map((b, n) => `${n + 1}. ${full(b.time)}: **${b.free.length} of ${answers.length}** free${b.missing.length ? `, missing ${people(b.missing, 5)}` : ''}`)
           .join('\n'),
       })
     else if (answers.length) fields.push({ name: 'Best times so far', value: 'No time works for anyone yet.' })
   }
-  if (answers.length) fields.push({ name: `Answered (${answers.length})`, value: people(answers.map((a) => a.id), 30) })
+  const some = answers.filter((a) => a.free.size)
+  const none = answers.filter((a) => !a.free.size)
+  if (some.length) fields.push({ name: `Added times (${some.length})`, value: people(some.map((a) => a.id), 30) })
+  if (none.length) fields.push({ name: `Answered, but no times work (${none.length})`, value: people(none.map((a) => a.id), 30) })
   const waiting = meta.asked.filter((u) => !answers.some((a) => a.id === u))
   if (waiting.length && !meta.status) fields.push({ name: `Waiting on (${waiting.length})`, value: people(waiting, 30) })
   const button = (style: number, action: string, label: string) => ({ type: 2, style, custom_id: `meet:${action}:${id}`, label })
   return {
-    embeds: [{ color: meta.status === 'scheduled' ? 0x5cb85c : 0xe3c06f, title: `🗓️ ${meta.title}`, description: lines.join('\n').trim(), fields }],
+    embeds: [{ color: meta.status === 'scheduled' ? 0x5cb85c : 0xe3c06f, title: meta.title, description: lines.join('\n').trim(), fields }],
     components: meta.status
       ? []
-      : [{ type: 1, components: [button(1, 'add', 'Add my availability'), button(2, 'none', 'None work for me'), button(3, 'schedule', 'Schedule it'), button(2, 'close', 'Close')] }],
+      : [{ type: 1, components: [button(1, 'add', 'Add my availability')] }],
     allowed_mentions: { parse: [] },
   }
 }
@@ -193,17 +202,17 @@ async function load(id: string): Promise<{ meta?: Meta; draft?: Draft; answers: 
 }
 const save = (id: string, user: string, name: string, free: number[], expire: number) =>
   db.send(new PutCommand({ TableName, Item: { pk: id, sk: `u#${user}`, name, free, expire } }))
-/** Ends a poll. False if someone else already did. */
-async function finish(id: string, status: 'closed' | 'scheduled', time?: number): Promise<boolean> {
+/** Marks a poll scheduled. False if someone else already did. */
+async function finish(id: string, time: number): Promise<boolean> {
   try {
     await db.send(
       new UpdateCommand({
         TableName,
         Key: { pk: id, sk: 'meta' },
-        UpdateExpression: `SET meta.#s = :s${time ? ', meta.#t = :t' : ''}`,
+        UpdateExpression: 'SET meta.#s = :s, meta.#t = :t',
         ConditionExpression: 'attribute_exists(pk) AND attribute_not_exists(meta.#s)',
-        ExpressionAttributeNames: { '#s': 'status', ...(time ? { '#t': 'time' } : {}) },
-        ExpressionAttributeValues: { ':s': status, ...(time ? { ':t': time } : {}) },
+        ExpressionAttributeNames: { '#s': 'status', '#t': 'time' },
+        ExpressionAttributeValues: { ':s': 'scheduled', ':t': time },
       }),
     )
     return true
@@ -244,7 +253,7 @@ export function setupMessage(id: string, d: Draft, now = Date.now()) {
   return {
     content:
       `**${d.title}**: which days could work? Pick as many as you want.\n` +
-      `People will be asked about ${at(d.from)} to ${at(d.to)}, for a ${minutes(d.length)} meeting.\n` +
+      `People will be asked about ${at(d.from)} to ${at(d.to)} Eastern time, for a ${minutes(d.length)} meeting.\n` +
       (chosen.length ? `Picked: ${chosen.join(' · ')}` : 'Nothing picked yet.'),
     components: [
       { type: 1, components: [{ type: 3, custom_id: `meet:days:${id}`, placeholder: 'Pick the days', min_values: 1, max_values: options.length, options }] },
@@ -281,7 +290,7 @@ export async function startMeet(i: CommandInteraction) {
     await editReply(i, setupMessage(i.id, draft))
   } catch (e) {
     console.error('meet failed', e instanceof Error ? e.message : e)
-    await editReply(i, { content: 'Cici tripped over a box 📦. Try again in a minute.' })
+    await editReply(i, { content: 'Cici tripped over a box. Try again in a minute.' })
   }
 }
 
@@ -324,11 +333,11 @@ export async function postMeet(i: MeetClick) {
   }
   await db.send(new UpdateCommand({ TableName, Key: { pk: id, sk: 'meta' }, UpdateExpression: 'SET meta.messageId = :m', ExpressionAttributeValues: { ':m': messageId } }))
   await redraw(id)
-  await done(`Posted: https://discord.com/channels/${cfg.guildId}/${meta.channelId}/${messageId}`)
+  await done(`Posted: https://discord.com/channels/${cfg.guildId}/${meta.channelId}/${messageId}\nOnce people have answered, click **Add my availability** on the poll to pick the final time.`)
   const ping = asked.filter((u) => u !== meta.organizer).slice(0, 50)
   if (draft.ping && ping.length)
     await discord('POST', `/channels/${meta.channelId}/messages`, {
-      content: `${ping.map((u) => `<@${u}>`).join(' ')} when can you make **${title}**? Add your times above. 📦`,
+      content: `${ping.map((u) => `<@${u}>`).join(' ')} when can you make **${title}**? Add your times above.`,
       allowed_mentions: { users: ping },
       message_reference: { message_id: messageId, fail_if_not_exists: false },
     })
@@ -354,7 +363,7 @@ export async function gridGet(event: UrlEvent): Promise<UrlResult> {
   const body = gridPage({
     token: token!,
     title: meta.title,
-    about: `${minutes(meta.length)}${meta.project ? ` · ${meta.project}` : ''}${meta.place ? ` · ${meta.place}` : ''} · Hamilton time`,
+    about: `${minutes(meta.length)}${meta.project ? ` · ${meta.project}` : ''}${meta.place ? ` · ${meta.place}` : ''} · All times are Eastern (${zone(meta.days[0][0])})`,
     rows: Array.from({ length: meta.rows }, (_, n) => label(meta.from + n * meta.step)),
     days: meta.days
       .filter((slots) => slots.some((s) => s * 1000 > now))
@@ -401,7 +410,7 @@ export async function meetClick(i: MeetClick): Promise<{ response: object; follo
   if (['days', 'week', 'post'].includes(action)) {
     // The organizer's private setup menu.
     if (!draft) return { response: { type: 7, data: { content: 'That took too long, so I forgot it. Run `/meet` again.', components: [] } } }
-    if (action === 'post') return { response: { type: 7, data: { content: 'Posting… 📦', components: [] } }, followup: i }
+    if (action === 'post') return { response: { type: 7, data: { content: 'Posting…', components: [] } }, followup: i }
     const can = dateChoices(draft).map((c) => c.date)
     draft.dates = action === 'week' ? nextWeek(draft) : can.filter((d) => i.data.values?.includes(d))
     await db.send(new UpdateCommand({ TableName, Key: { pk: id, sk: 'draft' }, UpdateExpression: 'SET draft.dates = :d', ExpressionAttributeValues: { ':d': draft.dates } }))
@@ -409,33 +418,26 @@ export async function meetClick(i: MeetClick): Promise<{ response: object; follo
   }
   if (!meta) return { response: say('That poll is too old, so I threw its answers away. Start a new one with `/meet`.') }
   if (meta.status) return { response: say(`That poll is ${meta.status === 'closed' ? 'closed' : 'already scheduled'}.`) }
-  const again = { type: 'meet-redraw', id }
-
+  const runsIt = me === meta.organizer || i.member.roles.includes(cfg.officerRoleId)
   const name = i.member.nick || i.member.user.global_name || i.member.user.username || 'Someone'
   if (action === 'add') {
     const t = await seal({ meet: { id, user: me, name }, exp: Date.now() + LINK_HOURS * 3_600_000 })
-    return {
-      response: say("Here's your sign-up grid. Mark every time you're free; it saves by itself. This link is just for you.", [
-        { type: 1, components: [{ type: 2, style: 5, label: 'Open my grid', url: `${cfg.baseUrl}/meet?t=${t}` }] },
-      ]),
+    const components: unknown[] = [{ type: 1, components: [{ type: 2, style: 5, label: 'Open my grid', url: `${cfg.baseUrl}/meet?t=${t}` }] }]
+    let text = "Here's your sign-up grid. Mark every time you're free; it saves by itself. All times are Eastern. This link is just for you."
+    if (runsIt) {
+      // Only the organizer and officers see this part.
+      const options = rank(meta, answers)
+        .slice(0, 25)
+        .map((b) => ({ label: full(b.time), description: `${b.free.length} of ${answers.length} free`, value: String(b.time) }))
+      if (options.length) components.push({ type: 1, components: [{ type: 3, custom_id: `meet:time:${id}`, placeholder: 'Pick the final time', options }] })
+      text += options.length
+        ? "\n\n**Ready to schedule?** Pick the final time below (best first, Eastern time) and I'll make the Discord event."
+        : '\n\nOnce people have answered, click **Add my availability** again to pick the final time.'
     }
-  }
-  if (action === 'none') {
-    await save(id, me, name, [], meta.expire)
-    return { response: say('Noted: none of these work for you. Changed your mind? Click **Add my availability**.'), followup: again }
+    return { response: say(text, components) }
   }
 
-  if (me !== meta.organizer && !i.member.roles.includes(cfg.officerRoleId)) return { response: say(`Only <@${meta.organizer}> or an officer can do that.`) }
-  if (action === 'close') {
-    await finish(id, 'closed')
-    return { response: say('Closed.'), followup: again }
-  }
-  if (action === 'schedule') {
-    const best = rank(meta, answers).slice(0, 25)
-    if (!best.length) return { response: say('Nobody has added a time that works yet.') }
-    const options = best.map((b) => ({ label: `${dayName(b.time)}, ${clock(b.time)}`, description: `${b.free.length} of ${answers.length} free`, value: String(b.time) }))
-    return { response: say('Pick the time (best first, Hamilton time). I\'ll make the Discord event.', [{ type: 1, components: [{ type: 3, custom_id: `meet:time:${id}`, placeholder: 'Pick a time', options }] }]) }
-  }
+  if (!runsIt) return { response: say(`Only <@${meta.organizer}> or an officer can do that.`) }
   if (action === 'time') return { response: { type: 6 }, followup: i }
   return { response: say("Hmm, I don't know that button.") }
 }
@@ -447,7 +449,7 @@ export async function scheduleMeet(i: MeetClick) {
   const time = Number(i.data.values?.[0])
   const { meta } = await load(id)
   if (!meta || !meta.days.flat().includes(time) || time * 1000 <= Date.now()) return void (await done("That time isn't available any more."))
-  if (!(await finish(id, 'scheduled', time))) return void (await done('Someone already scheduled or closed this one.'))
+  if (!(await finish(id, time))) return void (await done('Someone already scheduled this one.'))
   try {
     const event = await discord<{ id: string }>(
       'POST',
@@ -464,12 +466,12 @@ export async function scheduleMeet(i: MeetClick) {
     const eventUrl = `https://discord.com/events/${cfg.guildId}/${event.id}`
     await db.send(new UpdateCommand({ TableName, Key: { pk: id, sk: 'meta' }, UpdateExpression: 'SET meta.eventUrl = :u', ExpressionAttributeValues: { ':u': eventUrl } }))
     await redraw(id)
-    await done(`Scheduled for <t:${time}:F>: ${eventUrl}`)
+    await done(`Scheduled for ${full(time)}: ${eventUrl}`)
   } catch (e) {
     // Reopen the poll so they can try again.
     console.error('meet event failed', e instanceof Error ? e.message : e)
     await db.send(new UpdateCommand({ TableName, Key: { pk: id, sk: 'meta' }, UpdateExpression: 'REMOVE meta.#s, meta.#t', ExpressionAttributeNames: { '#s': 'status', '#t': 'time' } }))
     await redraw(id).catch(() => {})
-    await done("I couldn't make the event. Click **Schedule it** to try again, or ask an officer.")
+    await done("I couldn't make the event. Click **Add my availability** to pick a time again, or ask an officer.")
   }
 }

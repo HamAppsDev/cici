@@ -13,7 +13,7 @@ Commands are defined in `src/commands.json` and handled in `src/commands.ts`.
 | `/status` | Whether hamapps.dev, the Scheduler, HamEats and Cici's verify page are up |
 | `/menu [hall] [meal]` | Today's dining menu (Commons or McEwen), from the same source as HamEats. Defaults to the next meal |
 | `/poll question option1 option2 … [hours] [multiple]` | A Discord poll with up to 5 answers, open 1 to 168 hours (default 24) |
-| `/meet title [project] [length] [from] [to] [place] [ping]` | Finds a meeting time. You pick the days, everyone marks when they're free on their own sign-up grid (a web page), the poll shows the best times, and the organizer or an officer clicks **Schedule it** to make the Discord event. With a project, it shows who hasn't answered; it only pings them if `ping` is on |
+| `/meet title [project] [length] [from] [to] [place] [ping]` | Finds a meeting time. You pick the days, everyone marks when they're free on their own sign-up grid (a web page), the poll shows the best times, and the organizer or an officer clicks **Add my availability** and uses the private **Pick the final time** menu to make the Discord event. With a project, it shows who hasn't answered; it only pings them if `ping` is on |
 | `/project project action [member]` | Joins or leaves a project. Everyone is listed in **📌・whos-on-what**, where the **Edit my projects** button does the same. Only officers can change someone else |
 | `/idea idea [app]` | Posts your idea in **💡・ideas** (forum), tagged by app or "New app", with 👍/👎 for voting |
 | `/issue app problem [steps] [screenshot]` | Reports a bug in **🐛・issues**, tagged by app (Scheduler, HamEats, hamapps.dev, Cici). Others ➕ if it happens to them too |

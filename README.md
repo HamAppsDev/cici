@@ -24,7 +24,7 @@ New members join with the permanent invite (https://discord.gg/q3nxWrMpXd) and c
 
 ### Who's working on what
 
-There's no list in the code: every role named `Project: …` is a project, and holding the role is the only record of who works on it. A project doesn't need a repo or a channel; if a channel in ➤ Projects has the same name (ignoring emoji and punctuation), the board links to it.
+There's no list in the code: every role named `Project: …` is a project, and holding the role is the only record of who works on it. A project doesn't need a repo or a channel.
 
 - Everyone: **Edit my projects** in 📌・whos-on-what, or `/project` (`src/projects.ts`).
 - Officers: `/project-add` and `/project-remove` (up to 25 projects). Creating, renaming or deleting a `Project: …` role by hand works too.
@@ -32,7 +32,7 @@ There's no list in the code: every role named `Project: …` is a project, and h
 
 ### Finding a meeting time
 
-`/meet` (`src/meet.ts`) asks the organizer which of the next 14 days to use, then posts a poll. **Add my availability** gives each person a private 24-hour link to a sign-up grid at https://verify.hamapps.dev/meet (`src/meet-page.ts`), in Hamilton time. The poll ranks start times by how many people are free for the whole meeting. **Schedule it** makes a Discord event in 🎙️ Meeting, or at the `place` given, and the bot posts its usual reminder an hour before.
+`/meet` (`src/meet.ts`) asks the organizer which of the next 14 days to use, then posts a poll. **Add my availability** gives each person a private 24-hour link to a sign-up grid at https://verify.hamapps.dev/meet (`src/meet-page.ts`), in Eastern time. The poll ranks start times by how many people are free for the whole meeting. For the organizer and officers, the same button also privately shows a **Pick the final time** menu, which makes a Discord event in 🎙️ Meeting, or at the `place` given, and the bot posts its usual reminder an hour before.
 
 Answers are in the DynamoDB table `Meets`, one item per person, and are deleted about a week after the poll's last day. Cici's role needs **Create Events**.
 

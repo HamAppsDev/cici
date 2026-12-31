@@ -14,6 +14,10 @@ declare module "sst" {
       "name": string
       "type": "sst.aws.Function"
     }
+    "Meets": {
+      "name": string
+      "type": "sst.aws.Dynamo"
+    }
     "Verify": {
       "name": string
       "type": "sst.aws.Function"
